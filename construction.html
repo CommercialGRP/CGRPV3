@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Management Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #1F6FD8;
+            --primary-green: #0EAD69;
+            --primary-yellow: #FFC107;
+            --primary-red: #DC2626;
+            --bg-light: #F9FAFB;
+            --bg-white: #FFFFFF;
+            --border-gray: #E5E7EB;
+            --text-dark: #111827;
+            --text-gray: #6B7280;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-dark); }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: var(--bg-white); border-right: 1px solid var(--border-gray); padding: 24px 0 0; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 0 24px 32px; border-bottom: 1px solid var(--border-gray); margin-bottom: 24px; }
+        .sidebar-title { font-size: 18px; font-weight: 700; color: var(--primary-blue); }
+        .nav-item { padding: 12px 24px; cursor: pointer; color: var(--text-gray); font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 12px; transition: all 0.2s; }
+        .nav-item:hover { background: var(--bg-light); color: var(--primary-blue); }
+        .nav-item.active { background: #EBF2FF; color: var(--primary-blue); border-right: 3px solid var(--primary-blue); padding-right: 21px; }
+        .nav-icon { width: 20px; height: 20px; }
+        .main { flex: 1; margin-left: 0; padding: 32px; overflow-y: auto; height: 100vh; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .page-title { font-size: 28px; font-weight: 700; margin-bottom: 24px; color: var(--text-dark); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+        .stat-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-sm); transition: all 0.2s; }
+        .stat-card:hover { box-shadow: var(--shadow-md); }
+        .stat-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--bg-light); border-radius: 8px; font-size: 20px; }
+        .stat-label { font-size: 12px; color: var(--text-gray); font-weight: 500; }
+        .stat-value { font-size: 24px; font-weight: 700; color: var(--text-dark); }
+        .tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border-gray); }
+        .tab { padding: 12px 16px; cursor: pointer; color: var(--text-gray); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .tab:hover { color: var(--text-dark); }
+        .tab.active { color: var(--primary-blue); border-bottom-color: var(--primary-blue); }
+        .btn { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-primary:hover { background: #1A5DBF; box-shadow: var(--shadow-md); }
+        .btn-secondary { background: var(--bg-light); color: var(--text-dark); border: 1px solid var(--border-gray); }
+        .btn-secondary:hover { background: #F3F4F6; }
+        .btn-danger { background: var(--primary-red); color: white; }
+        .btn-danger:hover { background: #B91C1C; }
+        .btn-success { background: var(--primary-green); color: white; }
+        .btn-success:hover { background: #0A9D5F; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .table-container { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: var(--bg-light); padding: 12px 16px; text-align: left; font-weight: 600; color: var(--text-gray); border-bottom: 1px solid var(--border-gray); }
+        td { padding: 12px 16px; border-bottom: 1px solid var(--border-gray); }
+        tr:hover { background: #F9FAFB; }
+        tr:last-child td { border-bottom: none; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; display: inline-block; }
+        .b-blue { background: #DBEAFE; color: #1E40AF; }
+        .b-green { background: #DCFCE7; color: #166534; }
+        .b-yellow { background: #FEF3C7; color: #A16207; }
+        .b-red { background: #FEE2E2; color: #991B1B; }
+        .b-gray { background: #F3F4F6; color: #6B7280; }
+        .b-orange { background: #FFEDD5; color: #92400E; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-white); border-radius: 8px; padding: 32px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); position: relative; }
+        .modal-header { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; cursor: pointer; font-size: 24px; color: var(--text-gray); }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-dark); font-size: 14px; }
+        input[type="text"], input[type="email"], input[type="date"], input[type="number"], input[type="tel"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border-gray); border-radius: 6px; font-family: inherit; font-size: 14px; transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(31,111,216,0.1); }
+        textarea { resize: vertical; min-height: 100px; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+        .search-box { flex: 1; max-width: 300px; }
+        .toolbar-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
+        .card-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin-bottom: 24px; }
+        .month-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-sm); }
+        .month-header { font-weight: 700; margin-bottom: 12px; text-align: center; font-size: 14px; }
+        .calendar-day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+        .day-header { text-align: center; font-weight: 600; color: var(--text-gray); padding: 6px 0; font-size: 11px; }
+        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-gray); border-radius: 4px; cursor: pointer; font-size: 13px; background: var(--bg-white); }
+        .calendar-day.empty { border: none; cursor: default; background: transparent; }
+        .calendar-day.has-event::after { content: ''; position: absolute; bottom: 2px; width: 4px; height: 4px; background: var(--primary-blue); border-radius: 50%; }
+        .property-group { margin-bottom: 32px; }
+        .property-group-header { font-size: 16px; font-weight: 700; padding: 12px 16px; background: var(--bg-light); border-radius: 6px; margin-bottom: 12px; }
+        .issues-by-property-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .property-issue-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-sm); }
+        .property-issue-card-title { font-weight: 700; margin-bottom: 12px; color: var(--text-dark); }
+        .issue-stat { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+        .issue-stat-label { color: var(--text-gray); }
+        .issue-stat-value { font-weight: 600; color: var(--text-dark); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .google-calendar-panel { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+        .google-calendar-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+        .google-calendar-info { background: #F0F7FF; border-left: 4px solid var(--primary-blue); padding: 12px 16px; border-radius: 4px; font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+        .form-group-inline { display: flex; gap: 12px; align-items: flex-end; }
+        .form-group-inline .form-group { flex: 1; margin-bottom: 0; }
+        .theme-toggle { padding: 12px 24px; cursor: pointer; color: var(--text-gray); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; transition: all 0.2s; border-top: 1px solid var(--border-gray); margin-top: auto; }
+        .theme-toggle:hover { background: var(--bg-light); color: var(--primary-blue); }
+        .theme-toggle-switch { width: 36px; height: 20px; background: var(--border-gray); border-radius: 10px; position: relative; transition: background 0.3s; }
+        .theme-toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: transform 0.3s; }
+        body.dark .theme-toggle-switch { background: var(--primary-blue); }
+        body.dark .theme-toggle-switch::after { transform: translateX(16px); }
+        body.dark { --bg-light: #111827; --bg-white: #1F2937; --border-gray: #374151; --text-dark: #F9FAFB; --text-gray: #9CA3AF; }
+        body.dark .nav-item.active { background: #1E3A5F; }
+        body.dark .nav-item:hover { background: #374151; }
+        body.dark tr:hover { background: #374151; }
+        body.dark .btn-secondary { background: #374151; color: #F9FAFB; border-color: #4B5563; }
+        body.dark .b-blue { background: #1E3A5F; color: #93C5FD; }
+        body.dark .b-green { background: #064E3B; color: #6EE7B7; }
+        body.dark .b-yellow { background: #78350F; color: #FCD34D; }
+        body.dark .b-red { background: #7F1D1D; color: #FCA5A5; }
+        body.dark .b-gray { background: #374151; color: #9CA3AF; }
+        body.dark .modal { background: rgba(0,0,0,0.7); }
+        body.dark .google-calendar-info { background: #1E3A5F; color: #93C5FD; }
+        body.dark input, body.dark select, body.dark textarea { background: #111827; color: #F9FAFB; border-color: #4B5563; }
+        .events-list-section { margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--border-gray); }
+        .event-popup { display: none; position: fixed; background: white; border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-lg); max-width: 320px; z-index: 2000; }
+        .event-popup.active { display: block; }
+        .event-type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; display: inline-block; }
+        .event-type-badge.lease { background: #DBEAFE; color: #1E40AF; }
+        .event-type-badge.increase { background: #DCFCE7; color: #166534; }
+        .event-type-badge.issue { background: #FEF3C7; color: #A16207; }
+    /* ── Calendar enhancements ── */
+.cal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+.cal-view-tabs { display:flex; gap:0; background:#f1f5f9; border-radius:8px; padding:3px; }
+.cal-view-tab { padding:6px 16px; font-size:13px; font-weight:600; cursor:pointer; border-radius:6px; border:none; background:transparent; color:#64748b; transition:.15s; }
+.cal-view-tab.active { background:#fff; color:#1e40af; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+.cal-nav { display:flex; align-items:center; gap:10px; }
+.cal-nav button { padding:6px 14px; border:1px solid #e2e8f0; background:#fff; border-radius:6px; cursor:pointer; font-size:13px; font-weight:600; color:#374151; }
+.cal-nav button:hover { background:#f8fafc; }
+.cal-nav .cal-period { font-size:16px; font-weight:700; color:#1e293b; min-width:200px; text-align:center; }
+
+/* Month grid */
+.month-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:#e2e8f0; border-radius:8px; overflow:hidden; }
+.month-grid .dh { background:#f8fafc; padding:8px 4px; text-align:center; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
+.month-cell { background:#fff; min-height:90px; padding:6px; position:relative; vertical-align:top; }
+.month-cell.empty { background:#fafafa; }
+.month-cell.today { background:#eff6ff; }
+.month-cell .day-num { font-size:12px; font-weight:700; color:#374151; margin-bottom:4px; }
+.month-cell.today .day-num { background:#2563eb; color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:11px; }
+.ev-chip { font-size:10px; padding:2px 5px; border-radius:3px; margin-bottom:2px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; line-height:1.3; }
+.ev-chip:hover { opacity:.8; filter:brightness(.95); }
+.ev-more { font-size:10px; color:#6366f1; cursor:pointer; font-weight:600; }
+
+/* Week grid */
+.week-grid { display:grid; grid-template-columns:60px repeat(7,1fr); gap:1px; background:#e2e8f0; border-radius:8px; overflow:hidden; }
+.week-hour { background:#f8fafc; padding:6px 8px; font-size:10px; color:#94a3b8; text-align:right; }
+.week-day-header { background:#f8fafc; padding:8px 4px; text-align:center; }
+.week-day-header .wdh-name { font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase; }
+.week-day-header .wdh-num { font-size:18px; font-weight:800; color:#1e293b; }
+.week-day-header.today .wdh-num { background:#2563eb; color:#fff; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; margin:2px auto 0; }
+.week-cell { background:#fff; min-height:40px; padding:4px; }
+.week-cell.today { background:#eff6ff; }
+
+/* Call log calendar */
+.call-day-card { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; }
+.call-count-badge { display:inline-flex; align-items:center; justify-content:center; background:#2563eb; color:#fff; font-size:13px; font-weight:800; border-radius:50%; width:32px; height:32px; }
+.call-bar { height:8px; border-radius:4px; background:#bfdbfe; position:relative; overflow:hidden; margin-top:6px; }
+.call-bar-fill { height:100%; border-radius:4px; background:#2563eb; }
+
+/* Event type colors */
+.ev-lease    { background:#dcfce7; color:#166534; }
+.ev-increase { background:#fef9c3; color:#854d0e; }
+.ev-issue    { background:#fce7f3; color:#9d174d; }
+.ev-custom   { background:#e0e7ff; color:#3730a3; }
+.ev-rock     { background:#fef3c7; color:#92400e; }
+.ev-call     { background:#e0f2fe; color:#075985; }
+
+/* Event detail modal */
+.ev-detail-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:999; align-items:center; justify-content:center; }
+.ev-detail-modal.open { display:flex; }
+.ev-detail-box { background:#fff; border-radius:12px; padding:24px; max-width:480px; width:90%; position:relative; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.ev-detail-close { position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:6px; padding:4px 10px; cursor:pointer; font-size:16px; }
+.ev-detail-type { display:inline-block; font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; margin-bottom:10px; }
+.ev-detail-title { font-size:18px; font-weight:800; color:#1e293b; margin-bottom:6px; }
+.ev-detail-date { font-size:13px; color:#64748b; margin-bottom:14px; }
+.ev-detail-field { display:flex; gap:8px; margin-bottom:6px; font-size:13px; }
+.ev-detail-label { font-weight:600; color:#374151; min-width:80px; }
+.ev-detail-val { color:#4b5563; }
+
+/* Filter row */
+.ev-filter-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.ev-filter-btn { padding:4px 12px; font-size:12px; font-weight:600; border:1.5px solid #e2e8f0; border-radius:20px; cursor:pointer; background:#fff; color:#64748b; transition:.15s; }
+.ev-filter-btn.active { border-color:currentColor; }
+.ev-filter-btn.f-all { color:#1e293b; }
+.ev-filter-btn.f-all.active { background:#1e293b; color:#fff; border-color:#1e293b; }
+.ev-filter-btn.f-lease.active { background:#dcfce7; color:#166534; border-color:#166534; }
+.ev-filter-btn.f-increase.active { background:#fef9c3; color:#854d0e; border-color:#854d0e; }
+.ev-filter-btn.f-issue.active { background:#fce7f3; color:#9d174d; border-color:#9d174d; }
+.ev-filter-btn.f-rock.active { background:#fef3c7; color:#92400e; border-color:#92400e; }
+.ev-filter-btn.f-custom.active { background:#e0e7ff; color:#3730a3; border-color:#3730a3; }
+
+/* Call log view */
+.call-section-title { font-size:14px; font-weight:700; color:#1e293b; margin-bottom:10px; }
+.call-stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+.call-stat { background:#f8fafc; border-radius:8px; padding:10px 14px; text-align:center; }
+.call-stat .v { font-size:22px; font-weight:800; color:#2563eb; }
+.call-stat .l { font-size:11px; color:#64748b; margin-top:2px; }
+.call-week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-bottom:16px; }
+.call-week-cell { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 8px; text-align:center; }
+.call-week-cell .cwd { font-size:11px; font-weight:600; color:#64748b; }
+.call-week-cell .cwn { font-size:11px; color:#94a3b8; margin-bottom:6px; }
+.call-week-cell .cwc { font-size:20px; font-weight:800; color:#2563eb; }
+.call-week-cell.today { border-color:#2563eb; background:#eff6ff; }
+.call-week-cell.has-calls { cursor:pointer; }
+.call-week-cell.has-calls:hover { background:#f0f9ff; }
+.call-month-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:#e2e8f0; border-radius:8px; overflow:hidden; }
+.call-month-cell { background:#fff; min-height:70px; padding:6px; }
+.call-month-cell.empty { background:#fafafa; }
+.call-month-cell.today { background:#eff6ff; }
+.call-month-cell .cmn { font-size:12px; font-weight:700; color:#374151; margin-bottom:4px; }
+.call-month-cell.today .cmn { background:#2563eb; color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:11px; }
+.call-month-cell .cmc { font-size:18px; font-weight:800; color:#2563eb; }
+.call-month-cell.has-calls { cursor:pointer; }
+.call-month-cell .call-mini-bar { height:4px; border-radius:2px; margin-top:4px; background:#bfdbfe; }
+.call-month-cell .call-mini-fill { height:100%; border-radius:2px; background:#2563eb; }
+
+/* Call detail popup */
+.call-detail-panel { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-top:12px; }
+
+
+</style>
+</head>
+<body class="dark">
+    <div class="container">
+        <div class="main">
+            <div class="page active" id="property-mgmt-page">
+                <h1 class="page-title">Property Management</h1>
+                <div class="tabs" id="pm-tabs">
+                    <div class="tab" data-tab="pm-insights">Insights</div>
+                    <div class="tab active" data-tab="pm-issues">Issues</div>
+                    <div class="tab" data-tab="pm-all-tenants">Tenants</div>
+                    <div class="tab" data-tab="pm-rental-increases">Rental Increases</div>
+                    <div class="tab" data-tab="pm-knowledgebase">📚 Knowledge Base</div>
+                </div>
+                <div class="tab-content" id="pm-insights-tab">
+                    <div id="insights-metrics-grid" style="margin-bottom:20px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                        <div><div id="insights-critical" style="max-height:400px;overflow-y:auto;"></div></div>
+                        <div><div id="insights-warnings" style="max-height:400px;overflow-y:auto;"></div></div>
+                    </div>
+                    <div id="insights-info" style="max-height:300px;overflow-y:auto;margin-bottom:20px;"></div>
+                    <div id="insights-summary"></div>
+                </div>
+                <div class="tab-content active" id="pm-issues-tab">
+                    <div class="tabs" id="issues-sub-tabs" style="margin-top:-8px;margin-bottom:16px;border-bottom:1px solid var(--border-gray);">
+                        <div class="tab active" data-tab="open" style="font-size:12px;padding:8px 12px;">Open Issues</div>
+                        <div class="tab" data-tab="solved" style="font-size:12px;padding:8px 12px;">Resolved</div>
+                        <div class="tab" data-tab="all" style="font-size:12px;padding:8px 12px;">All</div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon">🔴</div><div><div class="stat-label">Open Issues</div><div class="stat-value" id="stat-open-issues">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">✓</div><div><div class="stat-label">Resolved</div><div class="stat-value" id="stat-resolved-issues">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">⏱️</div><div><div class="stat-label">Rotting (7+ days)</div><div class="stat-value" id="stat-rotting-issues">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">📊</div><div><div class="stat-label">Avg Days to Solve</div><div class="stat-value" id="stat-avg-days">0</div></div></div>
+                    </div>
+                    <div class="toolbar">
+                        <div class="search-box"><input type="text" id="issues-search" placeholder="Search issues..."></div>
+                        <div class="toolbar-actions">
+                            <button class="btn btn-primary" id="btn-add-issue">+ Add Issue</button>
+                            <button class="btn btn-secondary" id="btn-export-issues">Export CSV</button>
+                        </div>
+                    </div>
+                    <h2 style="font-size:16px;font-weight:700;margin:24px 0 16px 0;">Issues by Property</h2>
+                    <div class="issues-by-property-grid" id="issues-by-property-grid"></div>
+                    <div class="table-container">
+                        <table id="issues-table">
+                            <thead><tr><th>Issue</th><th>Business</th><th>Contact</th><th>Status</th><th>Days Idle</th><th>Health/Safety</th><th>Last Activity</th><th>Last Update</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-content" id="pm-all-tenants-tab">
+                    <div class="tabs" id="tenants-sub-tabs" style="margin-top:-8px;margin-bottom:16px;border-bottom:1px solid var(--border-gray);">
+                        <div class="tab active" data-tab="tenants-list" style="font-size:12px;padding:8px 12px;">All Tenants</div>
+                        <div class="tab" data-tab="tenants-by-property" style="font-size:12px;padding:8px 12px;">By Property</div>
+                        <div class="tab" data-tab="tenants-vacant" style="font-size:12px;padding:8px 12px;">Vacant Units</div>
+                    </div>
+                    <div class="tab-content active" id="tenants-list-tab">
+                        <div class="stats-grid">
+                            <div class="stat-card"><div class="stat-icon">🏢</div><div><div class="stat-label">Total Properties</div><div class="stat-value" id="stat-properties">0</div></div></div>
+                            <div class="stat-card"><div class="stat-icon">👥</div><div><div class="stat-label">Total Tenants</div><div class="stat-value" id="stat-total-tenants">0</div></div></div>
+                            <div class="stat-card"><div class="stat-icon">✓</div><div><div class="stat-label">Active</div><div class="stat-value" id="stat-active-tenants">0</div></div></div>
+                            <div class="stat-card"><div class="stat-icon">💰</div><div><div class="stat-label">Monthly Rent</div><div class="stat-value" id="stat-monthly-rent">$0</div></div></div>
+                        </div>
+                        <div class="toolbar">
+                            <select id="property-filter" style="flex:0;width:200px;"><option value="">All Properties</option></select>
+                            <div class="search-box"><input type="text" id="tenants-search" placeholder="Search tenants..."></div>
+                            <div class="toolbar-actions">
+                                <button class="btn btn-primary" id="btn-add-property">+ Add Property</button>
+                                <button class="btn btn-primary" id="btn-add-tenant">+ Add Tenant</button>
+                                <button class="btn btn-secondary" id="btn-export-tenants">Export CSV</button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table id="tenants-table">
+                                <thead><tr><th>Property</th><th>Business</th><th>Contact</th><th>Phone</th><th>Sqft</th><th>Rent</th><th>Lease</th><th>Start Date</th><th>End Date</th><th>Next Increase</th><th>Actions</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-content" id="tenants-by-property-tab"><div id="by-property-container"></div></div>
+                    <div class="tab-content" id="tenants-vacant-tab">
+                        <div class="table-container">
+                            <table id="vacant-table">
+                                <thead><tr><th>Property</th><th>Unit</th><th>Sqft</th><th>Price PSF</th><th>Est Monthly</th><th>Days Vacant</th><th>Actions</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="pm-rental-increases-tab">
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon">👥</div><div><div class="stat-label">Total Tenants</div><div class="stat-value" id="stat-inc-total">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">📈</div><div><div class="stat-label">With Increases</div><div class="stat-value" id="stat-inc-upcoming">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">—</div><div><div class="stat-label">No Increases</div><div class="stat-value" id="stat-inc-none">0</div></div></div>
+                        <div class="stat-card"><div class="stat-icon">📅</div><div><div class="stat-label">Next Increase</div><div class="stat-value" id="stat-inc-next">—</div></div></div>
+                    </div>
+                    <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Upcoming Increases (Next 6 Months)</h3>
+                    <div class="table-container">
+                        <table id="upcoming-increases-table">
+                            <thead><tr><th>Business</th><th>Property</th><th>Current Rent</th><th>New Rent</th><th>Increase</th><th>%</th><th>Date</th><th>Days Until</th><th>Status</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <h3 style="font-size:16px;font-weight:700;margin:24px 0 16px 0;">All Tenants — Increase Schedule</h3>
+                    <div class="table-container">
+                        <table id="all-increases-table">
+                            <thead><tr><th>Business</th><th>Property</th><th>Current Rent</th><th>Next Increase</th><th>New Amount</th><th>Status</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="calendar-page">
+  <h1 class="page-title">Property Calendar</h1>
+
+  <!-- View switcher -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+    <div class="cal-view-tabs">
+      <button class="cal-view-tab active" id="cvt-events" onclick="calSetView('events')">📅 Events</button>
+      <button class="cal-view-tab" id="cvt-calls" onclick="calSetView('calls')">📞 Call Log</button>
+    </div>
+    <div class="cal-nav">
+      <button onclick="calNav(-1)">&#8249;</button>
+      <div class="cal-period" id="cal-period-label">Loading…</div>
+      <button onclick="calNav(1)">&#8250;</button>
+    </div>
+    <div class="cal-view-tabs">
+      <button class="cal-view-tab active" id="cvt-month" onclick="calSetPeriod('month')">Month</button>
+      <button class="cal-view-tab" id="cvt-week" onclick="calSetPeriod('week')">Week</button>
+      <button class="cal-view-tab" id="cvt-year" onclick="calSetPeriod('year')">Year</button>
+    </div>
+  </div>
+
+  <!-- Event type filters (events view only) -->
+  <div class="ev-filter-row" id="ev-filters">
+    <button class="ev-filter-btn f-all active" onclick="calToggleFilter('all')">All</button>
+    <button class="ev-filter-btn f-lease" onclick="calToggleFilter('lease')">🔑 Lease Expirations</button>
+    <button class="ev-filter-btn f-increase" onclick="calToggleFilter('increase')">📈 Rental Increases</button>
+    <button class="ev-filter-btn f-issue" onclick="calToggleFilter('issue')">🔴 Issues</button>
+    <button class="ev-filter-btn f-rock" onclick="calToggleFilter('rock')">🪨 Rocks</button>
+    <button class="ev-filter-btn f-custom" onclick="calToggleFilter('custom')">📌 Custom</button>
+  </div>
+
+  <!-- Calendar grid -->
+  <div id="cal-main-grid"></div>
+
+  <!-- Call log stats (calls view only) -->
+  <div id="call-stats-panel" style="display:none"></div>
+
+</div>
+
+            <div class="page" id="leases-page">
+                <h1 class="page-title">Lease Generator</h1>
+                <div style="margin-bottom:20px;padding:12px 16px;background:var(--bg-light);border:1px solid var(--border-gray);border-radius:8px;display:flex;align-items:center;gap:12px;">
+                    <span style="font-size:16px;">📄</span>
+                    <div style="flex:1;">
+                        <div style="font-size:13px;font-weight:600;">Lease Agreement Template (Google Doc)</div>
+                        <div style="font-size:11px;color:var(--text-gray);">CREG Standard Lease Template</div>
+                    </div>
+                    <a href="https://docs.google.com/document/d/100nVYIDFBISGsY4vz3kZZz6bc4824KZn_OfIjwqT30c/edit?usp=sharing" target="_blank" class="btn btn-sm btn-primary" style="font-size:12px;text-decoration:none;">Open in Google Docs</a>
+                </div>
+                <div class="tabs">
+                    <div class="tab active" data-tab="master-template">Master Template</div>
+                    <div class="tab" data-tab="unit-templates">Unit Templates</div>
+                    <div class="tab" data-tab="generate-leases">Generate Leases</div>
+                    <div class="tab" data-tab="all-generated">All Generated Leases</div>
+                </div>
+                <div class="tab-content active" id="master-template-tab">
+                    <div class="card">
+                        <h3 class="card-title">Master Lease Template</h3>
+                        <div style="display:grid;grid-template-columns:1fr 250px;gap:24px;margin-bottom:16px;">
+                            <div><label style="margin-bottom:12px;display:block;">Template Text</label><textarea id="master-template-text" style="width:100%;min-height:400px;"></textarea></div>
+                            <div><label style="margin-bottom:12px;display:block;font-weight:600;">Available Placeholders</label>
+                                <div style="background:var(--bg-light);border-radius:6px;padding:12px;font-size:11px;line-height:1.8;max-height:400px;overflow-y:auto;">
+                                    <strong>Building:</strong><br>{BuildingName}<br>{BuildingAddress}<br>{UnitSize}<br>{UnitNumber}<br><br>
+                                    <strong>Tenant:</strong><br>{{TenantName}}<br>{{TenantEmail}}<br>{{TenantPhone}}<br><br>
+                                    <strong>Lease:</strong><br>{{LeaseDate}}<br>{{CommencementDate}}<br>{{LeaseExpirationDate}}<br>{SecurityDeposit}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions"><button class="btn btn-primary" id="btn-save-master">Save Master Template</button></div>
+                    </div>
+                </div>
+                <div class="tab-content" id="unit-templates-tab"><div id="unit-templates-container"></div></div>
+                <div class="tab-content" id="generate-leases-tab">
+                    <div class="card">
+                        <h3 class="card-title">Generate Lease for Tenant</h3>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                            <div class="form-group"><label>Select Unit Template</label><select id="generate-lease-unit-select"><option value="">-- Select a unit --</option></select></div>
+                            <div class="form-group"><label>Lease Date</label><input type="date" id="generate-lease-date"></div>
+                            <div class="form-group"><label>Tenant Name</label><input type="text" id="generate-lease-tenant-name"></div>
+                            <div class="form-group"><label>Tenant Trade Name</label><input type="text" id="generate-lease-trade-name"></div>
+                            <div class="form-group"><label>Tenant Address</label><input type="text" id="generate-lease-tenant-address"></div>
+                            <div class="form-group"><label>Tenant Email</label><input type="email" id="generate-lease-tenant-email"></div>
+                            <div class="form-group"><label>Tenant Phone</label><input type="tel" id="generate-lease-tenant-phone"></div>
+                            <div class="form-group"><label>Business Type</label><input type="text" id="generate-lease-business-type"></div>
+                            <div class="form-group"><label>Guarantor Name</label><input type="text" id="generate-lease-guarantor-name"></div>
+                            <div class="form-group"><label>Guarantor Address</label><input type="text" id="generate-lease-guarantor-location"></div>
+                            <div class="form-group"><label>Commencement Date</label><input type="date" id="generate-lease-start-date"></div>
+                            <div class="form-group"><label>Lease Expiration</label><input type="date" id="generate-lease-end-date"></div>
+                            <div class="form-group"><label>Lease Term (months)</label><input type="number" id="generate-lease-term" value="60"></div>
+                            <div class="form-group"><label>Security Deposit ($)</label><input type="number" id="generate-lease-deposit"></div>
+                            <div class="form-group"><label>Base Rent Year 1 (Monthly)</label><input type="number" id="generate-lease-rent-y1" step="0.01"></div>
+                            <div class="form-group"><label>NNN/CAM Monthly</label><input type="number" id="generate-lease-nnn" step="0.01"></div>
+                            <div class="form-group"><label>Annual Escalation %</label><input type="number" id="generate-lease-escalation" value="3.14" step="0.01"></div>
+                            <div class="form-group"><label># Renewal Options</label><input type="number" id="generate-lease-num-options" value="2"></div>
+                            <div class="form-group"><label>Option Length (years)</label><input type="number" id="generate-lease-option-length" value="5"></div>
+                            <div class="form-group"><label>Unit Number</label><input type="text" id="generate-lease-unit-number"></div>
+                            <div class="form-group"><label>Premises Address</label><input type="text" id="generate-lease-premises-address"></div>
+                            <div class="form-group"><label>Landlord Legal Name</label><input type="text" id="generate-lease-landlord-legal"></div>
+                            <div class="form-group"><label>Landlord Name</label><input type="text" id="generate-lease-landlord-name"></div>
+                            <div class="form-group"><label>Landlord Address</label><input type="text" id="generate-lease-landlord-address"></div>
+                            <div class="form-group"><label>Landlord Location</label><input type="text" id="generate-lease-landlord-location"></div>
+                            <div class="form-group"><label>Landlord Email</label><input type="email" id="generate-lease-landlord-email"></div>
+                            <div class="form-group"><label>Price Per Sq Ft</label><input type="number" id="generate-lease-price-psf" step="0.01"></div>
+                            <div class="form-group"><label>State</label><input type="text" id="generate-lease-state"></div>
+                        </div>
+                        <div class="form-actions" style="justify-content:space-between;margin-top:16px;">
+                            <button class="btn btn-success" id="btn-generate-single-lease">Generate Lease</button>
+                            <button class="btn btn-secondary" id="btn-generate-all-tenants">Generate for All Prospects</button>
+                        </div>
+                    </div>
+                    <div id="generated-leases-preview"></div>
+                </div>
+                <div class="tab-content" id="all-generated-tab">
+                    <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;">All Generated Leases</h2>
+                    <div class="table-container">
+                        <table id="all-generated-leases-table">
+                            <thead><tr><th>Name</th><th>Unit</th><th>Size</th><th>Building</th><th>Generated</th><th>Checklist</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div class="tab-content" id="pm-knowledgebase-tab">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+                        <div>
+                            <h2 style="font-size:20px;font-weight:700;margin-bottom:4px">📚 Knowledge Base</h2>
+                            <p style="color:var(--text-gray);font-size:13px">Issue resolution reference guide — search any complaint to find solutions</p>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <input id="kb-search" type="text" placeholder="Search complaints or solutions..." oninput="app.renderKB()"
+                                style="padding:8px 14px;border:1px solid var(--border-gray);border-radius:6px;font-size:13px;width:280px;font-family:inherit">
+                            <select id="kb-filter-type" onchange="app.renderKB()" style="padding:8px 12px;border:1px solid var(--border-gray);border-radius:6px;font-size:13px;font-family:inherit">
+                                <option value="">All Types</option>
+                                <option value="Construction">Construction</option>
+                                <option value="Non-Construction">Non-Construction</option>
+                            </select>
+                            <select id="kb-filter-urgency" onchange="app.renderKB()" style="padding:8px 12px;border:1px solid var(--border-gray);border-radius:6px;font-size:13px;font-family:inherit">
+                                <option value="">All Urgency</option>
+                                <option value="Emergency">Emergency</option>
+                                <option value="Non-emergency">Non-emergency</option>
+                            </select>
+                            <button id="kb-edit-btn" onclick="app.toggleKBEdit()" class="btn btn-secondary" style="font-size:13px;display:none">✏️ Edit Mode</button>
+                            <button onclick="app.addKBEntry()" id="kb-add-btn" class="btn btn-primary" style="font-size:13px;display:none">+ Add Entry</button>
+                        </div>
+                    </div>
+                    <div id="kb-table-wrap" style="overflow-x:auto;overflow-y:auto;max-height:60vh;border:1px solid #e5e7eb;border-radius:8px;"></div>
+                </div>
+
+    <!-- MODALS -->
+    <div id="modal-add-issue" class="modal"><div class="modal-content"><button class="modal-close" onclick="app.closeModal('modal-add-issue')">×</button><div class="modal-header">Add Issue</div><div class="form-group"><label>Issue Name</label><input type="text" id="form-issue-name"></div><div class="form-group"><label>Business</label><select id="form-issue-business"></select></div><div class="form-group"><label>Contact</label><input type="text" id="form-issue-contact"></div><div class="form-group"><label>Property</label><select id="form-issue-property"></select></div><div class="checkbox-group"><input type="checkbox" id="form-issue-healthsafety"><label style="margin:0;">Health/Safety Issue</label></div><div class="checkbox-group"><input type="checkbox" id="form-issue-construction"><label style="margin:0;">Construction Work</label></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-add-issue')">Cancel</button><button class="btn btn-primary" onclick="app.addIssue()">Add Issue</button></div></div></div>
+    <div id="modal-edit-issue" class="modal"><div class="modal-content" style="max-width:700px;"><button class="modal-close" onclick="app.closeModal('modal-edit-issue')">×</button><div class="modal-header">Edit Issue</div><div id="issue-detail-content"></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-edit-issue')">Close</button></div></div></div>
+    <div id="modal-add-property" class="modal"><div class="modal-content"><button class="modal-close" onclick="app.closeModal('modal-add-property')">×</button><div class="modal-header">Add Property</div><div class="form-group"><label>Property Name</label><input type="text" id="form-property-name"></div><div class="form-group"><label>Address</label><input type="text" id="form-property-address"></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-add-property')">Cancel</button><button class="btn btn-primary" onclick="app.addProperty()">Add Property</button></div></div></div>
+    <div id="modal-add-tenant" class="modal"><div class="modal-content"><button class="modal-close" onclick="app.closeModal('modal-add-tenant')">×</button><div class="modal-header">Add Tenant</div><div class="form-group"><label>Property</label><select id="form-tenant-property"></select></div><div class="form-group"><label>Business Name</label><input type="text" id="form-tenant-business"></div><div class="form-group"><label>Contact</label><input type="text" id="form-tenant-contact"></div><div class="form-group"><label>Phone</label><input type="tel" id="form-tenant-phone"></div><div class="form-group"><label>Email</label><input type="email" id="form-tenant-email"></div><div class="form-group"><label>Website</label><input type="text" id="form-tenant-website"></div><div class="form-group"><label>Sqft</label><input type="number" id="form-tenant-sqft"></div><div class="form-group"><label>Monthly Rent</label><input type="number" id="form-tenant-rent"></div><div class="form-group"><label>Start Date</label><input type="date" id="form-tenant-start"></div><div class="form-group"><label>End Date</label><input type="date" id="form-tenant-end"></div><div class="form-group"><label>Lease Link</label><input type="url" id="form-tenant-leaselink"><div style="margin-top:8px;"><button type="button" class="btn btn-sm btn-primary" onclick="app.fetchAndParseLease()">Fetch & Parse</button><span id="lease-fetch-status" style="margin-left:8px;font-size:12px;color:var(--text-gray);"></span></div></div><div id="fetched-lease-preview" style="display:none;"></div><div class="form-group"><label>Or Paste Lease Text</label><textarea id="form-tenant-leasetext" rows="4" style="width:100%;"></textarea></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-add-tenant')">Cancel</button><button class="btn btn-primary" onclick="app.addTenant()">Add Tenant</button></div></div></div>
+    <div id="modal-add-event" class="modal"><div class="modal-content"><button class="modal-close" onclick="app.closeModal('modal-add-event')">×</button><div class="modal-header">Add Event</div><div class="form-group"><label>Event Title</label><input type="text" id="form-event-title"></div><div class="form-group"><label>Property</label><select id="form-event-property"></select></div><div class="form-group"><label>Date</label><input type="date" id="form-event-date"></div><div class="form-group"><label>Type</label><select id="form-event-type"><option value="lease">Lease Event</option><option value="increase">Rental Increase</option><option value="other">Other</option></select></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-add-event')">Cancel</button><button class="btn btn-primary" onclick="app.addCalendarEvent()">Add Event</button></div></div></div>
+    <div class="modal" id="modal-parse-lease"><div class="modal-content" style="max-width:700px"><div class="modal-header">Parse Lease for Rental Increases</div><button class="modal-close" onclick="app.closeModal('modal-parse-lease')">×</button><div class="form-group"><label>Paste lease text below</label><textarea id="form-lease-text" rows="8" style="width:100%;"></textarea></div><button type="button" class="btn btn-primary" onclick="app.parseLeaseText()" style="margin-bottom:16px">Scan for Increases</button><div id="parse-results" style="display:none"><h4 style="font-size:14px;font-weight:700;margin-bottom:8px">Found Increases:</h4><div id="parse-results-list"></div><button type="button" class="btn btn-success" onclick="app.confirmParsedIncreases()" style="margin-top:12px">Add Selected Increases</button></div></div></div>
+
+    <script>
+const app = {
+    appVersion: 8, currentPage: 'property-mgmt', currentPMTab: 'pm-issues', currentTenantsSubTab: 'tenants-list', currentIssuesTab: 'open', rotDays: 7, currentIssueForUpdate: null, currentLeaseTab: 'master-template', calendarMonths: 18, currentTenantForIncrease: null, unitTemplates: [], parsedIncreases: [],
+    issues: [
+        {id:1,name:"Heat Not Working",dateReported:"2025-12-08",business:"H&R Block",contact:"Camila Lee",building:"Fox Plaza",status:"open",lastActivity:"2025-12-10",healthSafety:true,construction:false,updates:[],solvedDate:null,solvedNote:""},
+        {id:2,name:"Heat not working pipe frozen",dateReported:"2025-12-13",business:"Brazuca Market",contact:"Fernanda Oliveira",building:"Fox Plaza",status:"open",lastActivity:"2025-12-15",healthSafety:true,construction:false,updates:[],solvedDate:null,solvedNote:""},
+        {id:3,name:"Gas Shut Off",dateReported:"2025-12-15",business:"H&R Block",contact:"Camila Lee",building:"Fox Plaza",status:"solved",lastActivity:"2025-12-18",healthSafety:true,construction:false,updates:[],solvedDate:"2025-12-18",solvedNote:"Utility company restored service"},
+        {id:5,name:"Heat not working",dateReported:"2025-12-22",business:"Uptown Cheepsake",contact:"Earl",building:"Fox Plaza",status:"open",lastActivity:"2025-12-22",healthSafety:true,construction:false,updates:[],solvedDate:null,solvedNote:""},
+        {id:7,name:"Security lights being out",dateReported:"2026-01-14",business:"Uptown Cheepsake",contact:"Matt Hanna",building:"Fox Plaza",status:"open",lastActivity:"2026-01-14",healthSafety:false,construction:false,updates:[],solvedDate:null,solvedNote:""},
+        {id:9,name:"Toilets clogged",dateReported:"2026-02-27",business:"H&R Block",contact:"Camila Lee",building:"Fox Plaza",status:"open",lastActivity:"2026-03-01",healthSafety:true,construction:false,updates:[],solvedDate:null,solvedNote:""}
+    ],
+    properties: [{id:1,name:"Fox Plaza",address:"316-342 Washington St Weymouth, MA 02188",tenants:[
+        {id:1,business:"Thai Sushi",contact:"Pat",phone:"617-230-1455",email:"thaibarshi@gmail.com",website:"",leaseLink:"",start:"2018-04-01",end:"2028-04-01",sqft:1600,rent:3881,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[{current:3881,future:3997,date:"2026-04-01",source:"manual"}]},
+        {id:2,business:"Health Express",contact:"Arthur M",phone:"617-840-8007",email:"am@sc.com",website:"",leaseLink:"",start:"2012-01-31",end:"2027-01-31",sqft:3240,rent:9096,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[]},
+        {id:3,business:"H&R Block",contact:"Juliette Harris",phone:"351-215-5004",email:"juliette.harris@hrblock.com",website:"",leaseLink:"",start:"2016-03-25",end:"2030-04-30",sqft:6941,rent:17703,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[{current:17703,future:18109,date:"2026-05-24",source:"manual"}]},
+        {id:4,business:"Brazuca Market",contact:"Francisco Oliveira",phone:"781-331-0299",email:"lojabrazuca@hotmail.com",website:"",leaseLink:"",start:"2025-06-01",end:"2030-04-01",sqft:1080,rent:3052,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[{current:3052,future:3129,date:"2026-06-01",source:"manual"}]},
+        {id:5,business:"Yasai Bowl",contact:"Lucas Ferreira Melo",phone:"857-406-6429",email:"lucas@gmail.com",website:"",leaseLink:"",start:"2023-03-01",end:"2028-02-28",sqft:2200,rent:5621,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[{current:5621,future:5727,date:"2027-02-28",source:"manual"}]},
+        {id:6,business:"Uptown Cheepsake",contact:"Matthew Hanna",phone:"410-979-7008",email:"matt@uptown.com",website:"",leaseLink:"",start:"2025-08-07",end:"2030-08-07",sqft:6000,rent:15155,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[{current:15155,future:15547,date:"2026-07-06",source:"manual"}]},
+        {id:7,business:"Salon Suites",contact:"Shanella Prentice",phone:"781-600-5608",email:"",website:"",leaseLink:"",start:"",end:"",sqft:1596,rent:3424.77,dateAdded:"2025-09-27",isVacant:false,nnn:0,pricePSF:0,increases:[]},
+        {id:8,business:"Vacant Unit 336",contact:"",phone:"",email:"",website:"",leaseLink:"",start:"",end:"",sqft:2080,rent:0,dateAdded:"2025-09-27",isVacant:true,nnn:5.31,pricePSF:26.5,estAnnual:55120,estMonthly:4593.33,daysWithoutLeasing:186,increases:[]}
+    ]}],
+    calendarEvents: [{id:1,title:"Lease Expiration - Thai Sushi",date:"2028-04-01",type:"lease",property:"Fox Plaza"},{id:2,title:"Rental Increase - Thai Sushi",date:"2026-04-01",type:"increase",property:"Fox Plaza"}],
+    generatedLeases: [{id:1,name:"Fox Plaza 326 1596sf",unit:"326",size:"1596sf",deposit:"$13,500",psf:"$28.50",building:"Fox Plaza",link:"https://docs.google.com/document/d/1W8rc-gfN3ojQqS6GrLXTifDo5npZ5KPDW4vyzIEa4yE/edit",dateGenerated:"2025-10-28",checklist:{}}],
+    masterTemplate: "LEASE AGREEMENT\n\nThis Lease is entered into as of {{LeaseDate}} between {{LandlordName}} (Landlord) and {{TenantName}} (Tenant).\n\nPremises: {{PremisesAddress}}, Unit #{{PremisesStoreNumber}}, {{UnitSize}} sq ft\nTerm: {{LeaseTerm}} months commencing {{CommencementDate}}\nExpiration: {{LeaseExpirationDate}}\nBase Rent: See Exhibit B\nSecurity Deposit: ${{SecurityDeposit}}\nPermitted Use: {{BusinessType}}\n\nGuarantor: {{GuarantorName}}, {{GuarantorAddress}}\n\nLandlord: {{LandlordLegalName}}\n{{LandlordAddress}}, {{LandlordLocation}}\n{{LandlordEmail}}\n\nTenant: {{TenantName}} ({{TenantTradeName}})\n{{TenantAddress}}\n{{TenantEmail}} | {{TenantPhone}}\n\nRenewal Options: {{NumberofOptions}} x {{LengthofOptions}} years\nState: {{EnterState}}\n\nSignature: _______________________\nLandlord: {{LandlordLegalName}}\n\nSignature: _______________________\nTenant: {{TenantName}}\n\nSignature: _______________________\nGuarantor: {{GuarantorName}}",
+
+    init() { this.loadDarkMode(); this.loadLocalStorage(); this.buildCalendarEventsFromData(); this.setupEventListeners(); try { this.renderPropertyMgmtPage(); this.renderCalendarPage(); this.renderLeasesPage(); } catch(e) { console.error('Init error:',e); } },
+    buildCalendarEventsFromData() { let events=[],maxId=0; this.properties.forEach(p=>{p.tenants.forEach(t=>{if(t.end&&!t.isVacant)events.push({id:++maxId,title:'Lease Expiration - '+t.business,date:t.end,type:'lease',property:p.name}); if(t.increases)t.increases.forEach(inc=>events.push({id:++maxId,title:'Rental Increase - '+t.business,date:inc.date,type:'increase',property:p.name}));})}); this.calendarEvents=events; },
+    setupEventListeners() { document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',(e)=>this.switchPage(e.target.closest('.nav-item').dataset.page));}); },
+    switchPage(pageId) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(pageId+'-page').classList.add('active'); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); const navEl=document.querySelector('[data-page="'+pageId+'"]'); if(navEl)navEl.classList.add('active'); this.currentPage=pageId; if(pageId==='property-mgmt')this.renderPropertyMgmtPage(); if(pageId==='knowledgebase')this.renderKB(); this.saveLocalStorage(); },
+    openModal(id){document.getElementById(id).classList.add('active');},
+    closeModal(id){document.getElementById(id).classList.remove('active');},
+    renderPropertyMgmtPage() { var self=this; var tabs=document.querySelectorAll('#pm-tabs > .tab'); tabs.forEach(function(tab){tab.classList.remove('active');if(tab.dataset.tab===self.currentPMTab)tab.classList.add('active');tab.onclick=function(){self.currentPMTab=tab.dataset.tab;self.renderPropertyMgmtPage();if(tab.dataset.tab==='pm-knowledgebase')setTimeout(function(){self.renderKB();},30);};}); var contents=document.querySelectorAll('#property-mgmt-page > .tab-content'); contents.forEach(function(c){c.classList.remove('active');}); var activeTab=document.getElementById(self.currentPMTab+'-tab'); if(activeTab)activeTab.classList.add('active'); this.renderInsightsPage(); this.renderIssuesPage(); this.renderTenantsSubTabs(); this.updateTenantStats(); this.populatePropertyFilter(); this.renderAllTenantsTab(); this.renderVacantUnitsTab(); this.renderRentalIncreasesTab(); this.renderByPropertyTab(); },
+    renderTenantsSubTabs() { var self=this; if(!this.currentTenantsSubTab)this.currentTenantsSubTab='tenants-list'; var tabs=document.querySelectorAll('#tenants-sub-tabs > .tab'); tabs.forEach(function(tab){tab.classList.remove('active');if(tab.dataset.tab===self.currentTenantsSubTab)tab.classList.add('active');tab.onclick=function(){self.currentTenantsSubTab=tab.dataset.tab;self.renderTenantsSubTabs();};}); var contents=document.querySelectorAll('#pm-all-tenants-tab > .tab-content'); contents.forEach(function(c){c.classList.remove('active');}); var activeTab=document.getElementById(self.currentTenantsSubTab+'-tab'); if(activeTab)activeTab.classList.add('active'); },
+    renderIssuesPage() { const tbody=document.querySelector('#issues-table tbody'); const search=document.getElementById('issues-search').value.toLowerCase(); const tab=this.currentIssuesTab; let filtered=this.issues.filter(issue=>{const m=issue.name.toLowerCase().includes(search)||issue.business.toLowerCase().includes(search);if(tab==='open')return m&&issue.status==='open';if(tab==='solved')return m&&issue.status==='solved';return m;}); tbody.innerHTML=filtered.map(issue=>{const daysIdle=issue.lastActivity?Math.floor((new Date()-new Date(issue.lastActivity))/(1000*60*60*24)):999;const isRotting=issue.status==='open'&&daysIdle>=this.rotDays;const lastUpdate=issue.updates&&issue.updates.length>0?issue.updates[issue.updates.length-1].text:'No updates';const statusBadge=issue.status==='solved'?'<span class="badge b-green">Solved</span>':isRotting?'<span class="badge b-red">Rotting</span>':'<span class="badge b-green">Active</span>';const rotBadge=issue.status==='solved'?'-':isRotting?`<span class="badge b-red">${daysIdle}d</span>`:`<span class="badge b-blue">${daysIdle}d</span>`;return`<tr><td>${issue.name}</td><td>${issue.business}</td><td>${issue.contact}</td><td>${statusBadge}</td><td>${rotBadge}</td><td>${issue.healthSafety?'<span class="badge b-red">Yes</span>':'<span class="badge b-gray">No</span>'}</td><td>${issue.lastActivity||''}</td><td style="font-size:12px;">${lastUpdate}</td><td style="white-space:nowrap;">${issue.status==='open'?'<button class="btn btn-sm btn-success" onclick="app.solveIssue('+issue.id+')">Solve</button>':''} <button class="btn btn-sm btn-secondary" onclick="app.editIssue(${issue.id})">Edit</button> <button class="btn btn-sm btn-danger" onclick="app.deleteIssue(${issue.id})">Del</button></td></tr>`;}).join(''); this.updateIssuesStats(); this.renderIssuesByProperty(); document.querySelectorAll('#issues-sub-tabs .tab').forEach(tab=>{tab.classList.remove('active');if(tab.dataset.tab===this.currentIssuesTab)tab.classList.add('active');tab.addEventListener('click',()=>{this.currentIssuesTab=tab.dataset.tab;this.renderIssuesPage();});}); },
+    renderIssuesByProperty() { const container=document.getElementById('issues-by-property-grid');const properties={};this.issues.forEach(issue=>{if(!properties[issue.building])properties[issue.building]={open:0,solved:0,total:0};properties[issue.building].total++;if(issue.status==='open')properties[issue.building].open++;if(issue.status==='solved')properties[issue.building].solved++;});container.innerHTML=Object.entries(properties).map(([property,stats])=>`<div class="property-issue-card"><div class="property-issue-card-title">${property}</div><div class="issue-stat"><span class="issue-stat-label">Open</span><span class="issue-stat-value">${stats.open}</span></div><div class="issue-stat"><span class="issue-stat-label">Solved</span><span class="issue-stat-value">${stats.solved}</span></div></div>`).join(''); },
+    updateIssuesStats() { const open=this.issues.filter(i=>i.status==='open').length;const solved=this.issues.filter(i=>i.status==='solved').length;const daysIdle=this.issues.filter(i=>i.status==='open'&&i.lastActivity&&Math.floor((new Date()-new Date(i.lastActivity))/(1000*60*60*24))>=this.rotDays).length;document.getElementById('stat-open-issues').textContent=open;document.getElementById('stat-resolved-issues').textContent=solved;document.getElementById('stat-rotting-issues').textContent=daysIdle;document.getElementById('stat-avg-days').textContent=0; },
+    editIssue(issueId) { const issue=this.issues.find(i=>i.id===issueId);this.currentIssueForUpdate=issueId;let html=`<div class="form-group"><label>Issue Name</label><input type="text" id="edit-issue-name" value="${(issue.name||'').replace(/"/g,'"')}"></div><div class="form-group"><label>Status</label><select id="edit-issue-status"><option value="open"${issue.status==='open'?' selected':''}>Open</option><option value="solved"${issue.status==='solved'?' selected':''}>Solved</option></select></div><div class="form-group"><label>Last Activity</label><input type="date" id="edit-issue-lastactivity" value="${issue.lastActivity||''}"></div><div class="checkbox-group"><input type="checkbox" id="edit-issue-healthsafety"${issue.healthSafety?' checked':''}><label style="margin:0;">Health/Safety</label></div><div class="form-group" style="margin-top:16px;"><label>Add Update</label><textarea id="form-update-text" placeholder="Enter update..."></textarea></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-edit-issue')">Close</button><button class="btn btn-primary" onclick="app.saveIssueEdit()">Save</button>${issue.status==='open'?'<button class="btn btn-success" onclick="app.solveIssue('+issue.id+')">Mark Solved</button>':''}</div>`;document.getElementById('issue-detail-content').innerHTML=html;this.openModal('modal-edit-issue'); },
+    saveIssueEdit() { const issue=this.issues.find(i=>i.id===this.currentIssueForUpdate);issue.name=document.getElementById('edit-issue-name').value;issue.status=document.getElementById('edit-issue-status').value;issue.lastActivity=document.getElementById('edit-issue-lastactivity').value;issue.healthSafety=document.getElementById('edit-issue-healthsafety').checked;const updateTextEl=document.getElementById('form-update-text');if(updateTextEl&&updateTextEl.value.trim()){if(!issue.updates)issue.updates=[];issue.updates.push({date:new Date().toISOString().split('T')[0],text:updateTextEl.value.trim(),calendarDate:null});issue.lastActivity=new Date().toISOString().split('T')[0];}this.saveLocalStorage();this.closeModal('modal-edit-issue');this.renderPropertyMgmtPage(); },
+    solveIssue(issueId) { const issue=this.issues.find(i=>i.id===issueId);const note=prompt('Resolution notes:');if(note!==null){issue.status='solved';issue.solvedDate=new Date().toISOString().split('T')[0];issue.solvedNote=note;this.saveLocalStorage();this.renderPropertyMgmtPage();} },
+    deleteIssue(issueId) { if(confirm('Delete?')){this.issues=this.issues.filter(i=>i.id!==issueId);this.saveLocalStorage();this.renderPropertyMgmtPage();} },
+    addIssue() { const name=document.getElementById('form-issue-name').value.trim();const business=document.getElementById('form-issue-business').value;const contact=document.getElementById('form-issue-contact').value;const property=document.getElementById('form-issue-property').value;const healthSafety=document.getElementById('form-issue-healthsafety').checked;if(!name||!business)return alert('Fill required fields');const newId=Math.max(...this.issues.map(i=>i.id),0)+1;const today=new Date().toISOString().split('T')[0];this.issues.push({id:newId,name,business,contact,building:property,status:'open',dateReported:today,lastActivity:today,healthSafety,construction:false,updates:[],solvedDate:null,solvedNote:""});this.saveLocalStorage();this.closeModal('modal-add-issue');this.renderPropertyMgmtPage(); },
+    renderAllTenantsTab() { const tbody=document.querySelector('#tenants-table tbody');const search=document.getElementById('tenants-search').value.toLowerCase();const propertyFilter=document.getElementById('property-filter').value;let tenants=[];this.properties.forEach(prop=>{if(propertyFilter&&prop.id!=propertyFilter)return;prop.tenants.forEach(tenant=>{if(!tenant.isVacant)tenants.push({...tenant,propertyName:prop.name});});});const filtered=tenants.filter(t=>t.business.toLowerCase().includes(search)||t.contact.toLowerCase().includes(search));tbody.innerHTML=filtered.map(tenant=>{const nextIncrease=tenant.increases&&tenant.increases.length>0?tenant.increases[0].date:'-';const leaseCell=tenant.leaseLink?`<a href="${tenant.leaseLink}" target="_blank" class="btn btn-sm btn-secondary">View</a>`:'—';return`<tr><td>${tenant.propertyName}</td><td>${tenant.business}</td><td>${tenant.contact}</td><td>${tenant.phone}</td><td>${tenant.sqft}</td><td>$${tenant.rent.toFixed(2)}</td><td>${leaseCell}</td><td>${tenant.start}</td><td>${tenant.end}</td><td>${nextIncrease}</td><td><button class="btn btn-sm btn-secondary" onclick="app.editTenant(${tenant.id})">Edit</button> <button class="btn btn-sm btn-danger" onclick="app.deleteTenant(${tenant.id})">Del</button></td></tr>`;}).join('');document.getElementById('tenants-search').addEventListener('input',()=>this.renderAllTenantsTab());document.getElementById('property-filter').addEventListener('change',()=>this.renderAllTenantsTab()); },
+    renderVacantUnitsTab() { const tbody=document.querySelector('#vacant-table tbody');let vacantUnits=[];this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{if(tenant.isVacant)vacantUnits.push({...tenant,propertyName:prop.name});});});tbody.innerHTML=vacantUnits.map(unit=>`<tr><td>${unit.propertyName}</td><td>${unit.business}</td><td>${unit.sqft}</td><td>$${unit.pricePSF}</td><td>$${(unit.estMonthly||0).toFixed(2)}</td><td>${unit.daysWithoutLeasing||0}</td><td><button class="btn btn-sm btn-secondary" onclick="app.editTenant(${unit.id})">Edit</button></td></tr>`).join(''); },
+    renderRentalIncreasesTab() { this.renderUpcomingIncreases();this.renderAllIncreases();this.updateIncreaseStats(); },
+    renderUpcomingIncreases() { const tbody=document.querySelector('#upcoming-increases-table tbody');const today=new Date();const futureDate=new Date(today.getTime()+180*24*60*60*1000);const increases=[];this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{if(!tenant.isVacant&&tenant.increases){tenant.increases.forEach(inc=>{const incDate=new Date(inc.date);if(incDate>=today&&incDate<=futureDate){increases.push({business:tenant.business,property:prop.name,current:inc.current,future:inc.future,date:inc.date});}});}});});tbody.innerHTML=increases.map(inc=>{const increase=inc.future-inc.current;const percent=((increase/inc.current)*100).toFixed(1);const daysUntil=Math.floor((new Date(inc.date)-new Date())/(1000*60*60*24));return`<tr><td>${inc.business}</td><td>${inc.property}</td><td>$${inc.current}</td><td>$${inc.future}</td><td>$${increase}</td><td>${percent}%</td><td>${inc.date}</td><td>${daysUntil}d</td><td>${daysUntil<=30?'<span class="badge b-red">Urgent</span>':'<span class="badge b-blue">Upcoming</span>'}</td></tr>`;}).join(''); },
+    renderAllIncreases() { const tbody=document.querySelector('#all-increases-table tbody');const allTenants=[];this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{if(!tenant.isVacant){const nextIncrease=tenant.increases&&tenant.increases.length>0?tenant.increases[0]:null;allTenants.push({business:tenant.business,property:prop.name,currentRent:tenant.rent,nextIncreaseDate:nextIncrease?nextIncrease.date:'-',nextAmount:nextIncrease?nextIncrease.future:'-'});}});});tbody.innerHTML=allTenants.map(t=>`<tr><td>${t.business}</td><td>${t.property}</td><td>$${t.currentRent}</td><td>${t.nextIncreaseDate}</td><td>${t.nextAmount!=='-'?'$'+t.nextAmount:'-'}</td><td>${t.nextIncreaseDate==='-'?'<span class="badge b-gray">None</span>':'<span class="badge b-blue">Scheduled</span>'}</td></tr>`).join(''); },
+    updateIncreaseStats() { const allTenants=[];let tenantWithIncreases=0;let nextIncreaseDate=null;this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{if(!tenant.isVacant){allTenants.push(tenant);if(tenant.increases&&tenant.increases.length>0){tenantWithIncreases++;const incDate=new Date(tenant.increases[0].date);if(!nextIncreaseDate||incDate<nextIncreaseDate)nextIncreaseDate=incDate;}}});});document.getElementById('stat-inc-total').textContent=allTenants.length;document.getElementById('stat-inc-upcoming').textContent=tenantWithIncreases;document.getElementById('stat-inc-none').textContent=allTenants.length-tenantWithIncreases;document.getElementById('stat-inc-next').textContent=nextIncreaseDate?nextIncreaseDate.toLocaleDateString():'—'; },
+    renderByPropertyTab() { const container=document.getElementById('by-property-container');container.innerHTML=this.properties.map(prop=>`<div class="property-group"><div class="property-group-header">${prop.name}</div><div class="table-container"><table><thead><tr><th>Business</th><th>Contact</th><th>Rent</th><th>Status</th><th>Actions</th></tr></thead><tbody>${prop.tenants.map(tenant=>`<tr><td>${tenant.business}</td><td>${tenant.contact}</td><td>$${tenant.rent.toFixed(2)}</td><td>${tenant.isVacant?'<span class="badge b-yellow">Vacant</span>':'<span class="badge b-green">Leased</span>'}</td><td><button class="btn btn-sm btn-secondary" onclick="app.editTenant(${tenant.id})">Edit</button></td></tr>`).join('')}</tbody></table></div></div>`).join(''); },
+    updateTenantStats() { let totalTenants=0,activeTenants=0,monthlyRent=0;this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{totalTenants++;if(!tenant.isVacant){activeTenants++;monthlyRent+=tenant.rent;}});});document.getElementById('stat-properties').textContent=this.properties.length;document.getElementById('stat-total-tenants').textContent=totalTenants;document.getElementById('stat-active-tenants').textContent=activeTenants;document.getElementById('stat-monthly-rent').textContent='$'+monthlyRent.toFixed(2); },
+    populatePropertyFilter() { const select=document.getElementById('property-filter');select.innerHTML='<option value="">All Properties</option>';this.properties.forEach(prop=>{const opt=document.createElement('option');opt.value=prop.id;opt.textContent=prop.name;select.appendChild(opt);}); },
+    editTenant(tenantId) { let tenant=null;this.properties.forEach(prop=>{const t=prop.tenants.find(t=>t.id===tenantId);if(t)tenant=t;});if(!tenant)return;const html=`<div class="modal-header">${tenant.business}</div><div class="form-group"><label>Business</label><input type="text" id="edit-tb" value="${tenant.business}"></div><div class="form-group"><label>Contact</label><input type="text" id="edit-tc" value="${tenant.contact}"></div><div class="form-group"><label>Phone</label><input type="tel" id="edit-tp" value="${tenant.phone}"></div><div class="form-group"><label>Start</label><input type="date" id="edit-ts" value="${tenant.start}"></div><div class="form-group"><label>End</label><input type="date" id="edit-te" value="${tenant.end}"></div><div class="form-group"><label>Sqft</label><input type="number" id="edit-tsf" value="${tenant.sqft}"></div><div class="form-group"><label>Monthly Rent</label><input type="number" id="edit-tr" value="${tenant.rent}" step="0.01"></div><div class="form-actions"><button class="btn btn-secondary" onclick="app.closeModal('modal-edit-tenant')">Cancel</button><button class="btn btn-primary" onclick="app.saveEditTenant(${tenant.id})">Save</button></div>`;let modal=document.getElementById('modal-edit-tenant');if(!modal){modal=document.createElement('div');modal.className='modal';modal.id='modal-edit-tenant';modal.innerHTML='<div class="modal-content"><button class="modal-close" onclick="app.closeModal(\'modal-edit-tenant\')">×</button><div id="edit-tenant-content"></div></div>';document.body.appendChild(modal);}document.getElementById('edit-tenant-content').innerHTML=html;this.openModal('modal-edit-tenant'); },
+    saveEditTenant(tenantId) { let tenant=null;this.properties.forEach(prop=>{const t=prop.tenants.find(t=>t.id===tenantId);if(t)tenant=t;});if(!tenant)return;tenant.business=document.getElementById('edit-tb').value;tenant.contact=document.getElementById('edit-tc').value;tenant.phone=document.getElementById('edit-tp').value;tenant.start=document.getElementById('edit-ts').value;tenant.end=document.getElementById('edit-te').value;tenant.sqft=parseInt(document.getElementById('edit-tsf').value)||0;tenant.rent=parseFloat(document.getElementById('edit-tr').value)||0;this.saveLocalStorage();this.closeModal('modal-edit-tenant');this.renderPropertyMgmtPage(); },
+    deleteTenant(tenantId) { if(!confirm('Delete?'))return;this.properties.forEach(prop=>{prop.tenants=prop.tenants.filter(t=>t.id!==tenantId);});this.saveLocalStorage();this.renderPropertyMgmtPage(); },
+    addProperty() { const name=document.getElementById('form-property-name').value.trim();const address=document.getElementById('form-property-address').value.trim();if(!name||!address)return alert('Fill all fields');const newId=Math.max(...this.properties.map(p=>p.id),0)+1;this.properties.push({id:newId,name,address,tenants:[]});this.saveLocalStorage();this.closeModal('modal-add-property');this.renderPropertyMgmtPage(); },
+    addTenant() { const propertyId=document.getElementById('form-tenant-property').value;const business=document.getElementById('form-tenant-business').value.trim();if(!propertyId||!business)return alert('Fill required fields');const property=this.properties.find(p=>p.id==propertyId);if(!property)return;const newId=Math.max(...property.tenants.map(t=>t.id),0)+1;const rent=parseFloat(document.getElementById('form-tenant-rent').value)||0;property.tenants.push({id:newId,business,contact:document.getElementById('form-tenant-contact').value,phone:document.getElementById('form-tenant-phone').value,email:document.getElementById('form-tenant-email').value,website:document.getElementById('form-tenant-website').value,leaseLink:document.getElementById('form-tenant-leaselink').value,start:document.getElementById('form-tenant-start').value,end:document.getElementById('form-tenant-end').value,sqft:parseInt(document.getElementById('form-tenant-sqft').value)||0,rent,dateAdded:new Date().toISOString().split('T')[0],isVacant:false,nnn:0,pricePSF:0,increases:[]});this.saveLocalStorage();this.closeModal('modal-add-tenant');this.renderPropertyMgmtPage(); },
+    fetchAndParseLease() { alert('Open the document link, copy all text, paste into the text area below.'); },
+    renderCalendarPage() { if(typeof calRender==='function'){setTimeout(calRender,50);return;} const grid=document.getElementById('calendar-grid');const today=new Date();let startDate=new Date(today.getFullYear(),today.getMonth(),1);const months=[];for(let i=0;i<this.calendarMonths;i++)months.push(new Date(startDate.getFullYear(),startDate.getMonth()+i,1));grid.innerHTML=months.map(monthDate=>{const year=monthDate.getFullYear();const month=monthDate.getMonth();const monthName=monthDate.toLocaleDateString('en-US',{month:'long',year:'numeric'});const firstDay=new Date(year,month,1).getDay();const daysInMonth=new Date(year,month+1,0).getDate();let dayHTML='<div class="calendar-day-grid">';['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(day=>{dayHTML+=`<div class="day-header">${day}</div>`;});for(let i=0;i<firstDay;i++)dayHTML+='<div class="calendar-day empty"></div>';for(let day=1;day<=daysInMonth;day++){const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;const hasEvent=this.calendarEvents.some(e=>e.date===dateStr);dayHTML+=`<div class="calendar-day${hasEvent?' has-event':''}">${day}</div>`;}dayHTML+='</div>';return`<div class="month-card"><div class="month-header">${monthName}</div>${dayHTML}</div>`;}).join('');const btn=document.getElementById('btn-add-event');btn.removeEventListener('click',null);btn.addEventListener('click',()=>{const select=document.getElementById('form-event-property');select.innerHTML='';this.properties.forEach(prop=>{const opt=document.createElement('option');opt.value=prop.id;opt.textContent=prop.name;select.appendChild(opt);});this.openModal('modal-add-event');}); },
+    addCalendarEvent() { const title=document.getElementById('form-event-title').value.trim();const date=document.getElementById('form-event-date').value;const property=document.getElementById('form-event-property').value;const type=document.getElementById('form-event-type').value;if(!title||!date)return alert('Fill required fields');const newId=Math.max(...this.calendarEvents.map(e=>e.id),0)+1;this.calendarEvents.push({id:newId,title,date,type,property:(this.properties.find(p=>p.id==property)||{name:'Unknown'}).name});this.saveLocalStorage();this.closeModal('modal-add-event');this.renderCalendarPage(); },
+    syncGoogleCalendar() { alert('Export .ics and import to Google Calendar via Settings > Import & Export'); },
+    renderLeasesPage() { const tabs=document.querySelectorAll('#leases-page .tab');tabs.forEach(tab=>{tab.classList.remove('active');if(tab.dataset.tab===this.currentLeaseTab)tab.classList.add('active');tab.removeEventListener('click',null);tab.addEventListener('click',()=>{this.currentLeaseTab=tab.dataset.tab;this.renderLeasesPage();});});const contents=document.querySelectorAll('#leases-page .tab-content');contents.forEach(c=>c.classList.remove('active'));document.getElementById(this.currentLeaseTab+'-tab').classList.add('active');this.renderMasterTemplateTab();this.renderAllGeneratedLeasesTab();if(this.currentLeaseTab==='generate-leases'){const select=document.getElementById('generate-lease-unit-select');select.innerHTML='<option value="">-- Select a unit --</option>';this.unitTemplates.forEach(t=>{const opt=document.createElement('option');opt.value=t.unitId;opt.textContent='Unit '+t.unit;select.appendChild(opt);});document.getElementById('btn-generate-single-lease').onclick=()=>this.generateSingleLease();} },
+    renderMasterTemplateTab() { const ta=document.getElementById('master-template-text');ta.value=this.masterTemplate;document.getElementById('btn-save-master').onclick=()=>{this.masterTemplate=ta.value;this.saveLocalStorage();alert('Saved!');};},
+    renderAllGeneratedLeasesTab() { const tbody=document.querySelector('#all-generated-leases-table tbody');tbody.innerHTML=this.generatedLeases.map(lease=>`<tr><td>${lease.name}</td><td>${lease.unit}</td><td>${lease.size}</td><td>${lease.building}</td><td>${lease.dateGenerated}</td><td></td><td><a href="${lease.link}" target="_blank" class="btn btn-sm btn-secondary">Open</a> <button class="btn btn-sm btn-danger" onclick="app.deleteGeneratedLease(${lease.id})">Del</button></td></tr>`).join(''); },
+    deleteGeneratedLease(leaseId) { if(confirm('Delete?')){this.generatedLeases=this.generatedLeases.filter(l=>l.id!==leaseId);this.saveLocalStorage();this.renderLeasesPage();} },
+    generateSingleLease() { const tenantName=document.getElementById('generate-lease-tenant-name').value.trim();if(!tenantName)return alert('Enter tenant name');const newId=Math.max(...this.generatedLeases.map(l=>l.id),0)+1;this.generatedLeases.push({id:newId,name:tenantName+' - New Lease',unit:document.getElementById('generate-lease-unit-number').value||'TBD',size:'TBD',deposit:'$'+(document.getElementById('generate-lease-deposit').value||'0'),psf:'',building:'Fox Plaza',link:'#',dateGenerated:new Date().toISOString().split('T')[0],checklist:{}});this.saveLocalStorage();this.renderLeasesPage();alert('Lease generated for '+tenantName+'!'); },
+    renderInsightsPage() { const today=new Date();const criticalAlerts=[];const warnings=[];const infoItems=[];this.issues.forEach(issue=>{if(issue.status==='open'){const daysIdle=issue.lastActivity?Math.floor((today-new Date(issue.lastActivity))/(1000*60*60*24)):999;if(daysIdle>=this.rotDays)warnings.push({icon:'⚠️',title:'Issue Needs Attention: '+issue.name,detail:issue.business+' — '+daysIdle+' days idle',action:'<button class="btn btn-sm btn-secondary" onclick="app.editIssue('+issue.id+')">View</button>'});}});this.properties.forEach(prop=>{prop.tenants.forEach(tenant=>{if(!tenant.isVacant&&tenant.increases){tenant.increases.forEach(inc=>{if(!inc.date)return;const daysUntil=Math.floor((new Date(inc.date)-today)/(1000*60*60*24));if(daysUntil<0)criticalAlerts.push({icon:'💰',title:'Rental Increase OVERDUE: '+tenant.business,detail:'Was due '+Math.abs(daysUntil)+' days ago ('+inc.date+')',action:''});else if(daysUntil<=90)warnings.push({icon:'📈',title:'Upcoming Increase: '+tenant.business,detail:'$'+inc.current+' → $'+inc.future+' in '+daysUntil+' days',action:''});});}if(!tenant.isVacant&&tenant.end){const daysLeft=Math.floor((new Date(tenant.end)-today)/(1000*60*60*24));if(daysLeft>=0&&daysLeft<=180)warnings.push({icon:'⏰',title:'Lease Expiring: '+tenant.business,detail:prop.name+' — '+daysLeft+' days',action:''});}});});const makeList=(items,id,header,color)=>{const el=document.getElementById(id);if(!el)return;el.innerHTML=items.length===0?`<div style="padding:16px;border:1px solid var(--border-gray);border-radius:8px;color:var(--text-gray);font-size:13px;">No ${header.toLowerCase()}</div>`:`<h3 style="font-size:14px;font-weight:700;color:${color};margin-bottom:8px;">${header} (${items.length})</h3><div style="border:1px solid var(--border-gray);border-radius:8px;padding:8px;">${items.map(item=>`<div style="background:var(--bg-light);border-left:3px solid ${color};border-radius:6px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;"><span style="font-size:16px;">${item.icon}</span><div style="flex:1;"><div style="font-weight:600;font-size:13px;">${item.title}</div><div style="font-size:11px;color:var(--text-gray);">${item.detail}</div></div>${item.action}</div>`).join('')}</div>`;};makeList(criticalAlerts,'insights-critical','Critical Alerts','#DC2626');makeList(warnings,'insights-warnings','Warnings','#D97706');makeList(infoItems,'insights-info','Info','#2563EB');let totalTenants=0,monthlyRent=0;this.properties.forEach(p=>{p.tenants.forEach(t=>{if(!t.isVacant){totalTenants++;monthlyRent+=t.rent;}});});const el=document.getElementById('insights-metrics-grid');if(el)el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;"><div style="text-align:center;padding:14px;background:var(--bg-light);border:1px solid var(--border-gray);border-radius:8px;"><div style="font-size:22px;font-weight:700;color:var(--primary-blue);">${this.properties.length}</div><div style="font-size:11px;color:var(--text-gray);">Properties</div></div><div style="text-align:center;padding:14px;background:var(--bg-light);border:1px solid var(--border-gray);border-radius:8px;"><div style="font-size:22px;font-weight:700;color:var(--primary-green);">${totalTenants}</div><div style="font-size:11px;color:var(--text-gray);">Active Tenants</div></div><div style="text-align:center;padding:14px;background:var(--bg-light);border:1px solid var(--border-gray);border-radius:8px;"><div style="font-size:22px;font-weight:700;color:var(--primary-green);">$${monthlyRent.toLocaleString('en-US',{maximumFractionDigits:0})}</div><div style="font-size:11px;color:var(--text-gray);">Monthly Rent</div></div><div style="text-align:center;padding:14px;background:var(--bg-light);border:1px solid var(--border-gray);border-radius:8px;"><div style="font-size:22px;font-weight:700;color:${this.issues.filter(i=>i.status==='open').length>0?'#DC2626':'var(--primary-green)'};">${this.issues.filter(i=>i.status==='open').length}</div><div style="font-size:11px;color:var(--text-gray);">Open Issues</div></div></div>`; },
+    parseLeaseText() { const text=document.getElementById('form-lease-text').value.trim();if(!text)return alert('Paste lease text first');this.parsedIncreases=[];document.getElementById('parse-results-list').innerHTML='<p style="color:var(--text-gray);font-size:13px;">No specific increases found. Add manually.</p>';document.getElementById('parse-results').style.display='block'; },
+    confirmParsedIncreases() { this.closeModal('modal-parse-lease'); },
+    toggleDarkMode() { document.body.classList.toggle('dark');const isDark=document.body.classList.contains('dark');localStorage.setItem('pmDark',isDark?'true':'false');document.getElementById('theme-toggle-label').textContent=isDark?'Light Mode':'Dark Mode'; },
+    loadDarkMode() { const saved=localStorage.getItem('pmDark');if(saved!=='false'){document.body.classList.add('dark');const el=document.getElementById('theme-toggle-label');if(el)el.textContent='Light Mode';} },
+    
+    
+    kbEditMode: false,
+    kbEntries: [],
+    toggleKBEdit() {
+        this.kbEditMode = !this.kbEditMode;
+        var btn = document.getElementById('kb-edit-btn');
+        if(btn) btn.textContent = this.kbEditMode ? '✅ Done Editing' : '✏️ Edit Mode';
+        var addBtn = document.getElementById('kb-add-btn');
+        if(addBtn) addBtn.style.display = this.kbEditMode ? '' : 'none';
+        this.renderKB();
+    },
+    addKBEntry() {
+        if(!this.kbEntries||!this.kbEntries.length) this.kbEntries = this._defaultKB();
+        var newId = Math.max(...this.kbEntries.map(function(e){return e.id;}), 0) + 1;
+        this.kbEntries.push({id:newId, type:'Construction', complaint:'New Complaint', urgency:'Non-emergency', solutions:'Enter solutions here.'});
+        this.saveLocalStorage();
+        this.renderKB();
+    },
+    updateKBEntry(id, field, val) {
+        if(!this.kbEntries) return;
+        var entry = this.kbEntries.find(function(e){return e.id===id;});
+        if(entry) { entry[field] = val; this.saveLocalStorage(); }
+    },
+    deleteKBEntry(id) {
+        this.kbEntries = (this.kbEntries||[]).filter(function(e){return e.id!==id;});
+        this.saveLocalStorage();
+        this.renderKB();
+    },
+    openKBRef(issueName, business) {
+        var self = this;
+        if(!this.kbEntries||!this.kbEntries.length) this.kbEntries = this._defaultKB();
+        var words = (issueName||'').toLowerCase().split(/\s+/).filter(function(w){return w.length>3;});
+        var scored = this.kbEntries.map(function(e){
+            var s = words.filter(function(w){return e.complaint.toLowerCase().includes(w)||e.solutions.toLowerCase().includes(w);}).length;
+            return {entry:e, score:s};
+        }).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
+        var show = scored.length ? scored.slice(0,5).map(function(x){return x.entry;}) : self.kbEntries.slice(0,5);
+        var html = '<div style="font-size:11px;color:#666;margin-bottom:10px">Showing results for: <strong>' + (issueName||'') + '</strong></div>';
+        show.forEach(function(e){
+            var typeBg = e.type==='Construction' ? '#dbeafe' : '#ede9fe';
+            var typeCol = e.type==='Construction' ? '#1e40af' : '#6d28d9';
+            var urgColor = e.urgency.toLowerCase().includes('emergency') && !e.urgency.toLowerCase().startsWith('non') ? '#dc2626' : '#16a34a';
+            html += '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:10px">' +
+                '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' +
+                '<span style="background:'+typeBg+';color:'+typeCol+';font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px">'+e.type+'</span>' +
+                '<strong style="font-size:14px">'+e.complaint+'</strong></div>' +
+                '<div style="font-size:12px;color:'+urgColor+';margin-bottom:6px;font-weight:600">⚡ '+e.urgency+'</div>' +
+                '<div style="font-size:12px;color:#4b5563;line-height:1.6">'+e.solutions+'</div></div>';
+        });
+        document.getElementById('kb-ref-context').textContent = issueName || '';
+        document.getElementById('kb-ref-results').innerHTML = html;
+        this.openModal('modal-kb-ref');
+    },
+    renderKB() {
+        var self = this;
+        if(!this.kbEntries || !this.kbEntries.length) this.kbEntries = this._defaultKB();
+        var search = (document.getElementById('kb-search')||{value:''}).value.toLowerCase();
+        var filterType = (document.getElementById('kb-filter-type')||{value:''}).value;
+        var filterUrgency = (document.getElementById('kb-filter-urgency')||{value:''}).value;
+        var editBtn = document.getElementById('kb-edit-btn');
+        if(editBtn) editBtn.style.display = '';
+        var addBtn = document.getElementById('kb-add-btn');
+        if(addBtn) addBtn.style.display = this.kbEditMode ? '' : 'none';
+        var filtered = this.kbEntries.filter(function(e){
+            var ms = !search || e.complaint.toLowerCase().includes(search) || e.solutions.toLowerCase().includes(search) || e.urgency.toLowerCase().includes(search);
+            var mt = !filterType || e.type === filterType;
+            var mu = !filterUrgency || e.urgency.toLowerCase().includes(filterUrgency.toLowerCase());
+            return ms && mt && mu;
+        });
+        var wrap = document.getElementById('kb-table-wrap');
+        if(!wrap) return;
+        if(!filtered.length){ wrap.innerHTML='<div style="padding:40px;text-align:center;color:#999">No entries match your search.</div>'; return; }
+        var html = '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+            '<thead><tr style="background:#f1f5f9">' +
+            '<th style="padding:10px 12px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;min-width:110px">Type</th>' +
+            '<th style="padding:10px 12px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;min-width:180px">Complaint</th>' +
+            '<th style="padding:10px 12px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;min-width:180px">Emergency Status</th>' +
+            '<th style="padding:10px 12px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb">Solutions</th>' +
+            (this.kbEditMode ? '<th style="padding:10px 12px;border-bottom:2px solid #e5e7eb;width:80px">Actions</th>' : '') +
+            '</tr></thead><tbody>';
+        filtered.forEach(function(e, i){
+            var bg = i%2===0 ? '#fff' : '#f9fafb';
+            var typeBg = e.type==='Construction' ? '#dbeafe' : '#ede9fe';
+            var typeCol = e.type==='Construction' ? '#1e40af' : '#6d28d9';
+            var urgColor = (e.urgency.toLowerCase().startsWith('emergency')) ? '#dc2626' : '#16a34a';
+            html += '<tr style="background:'+bg+';border-bottom:1px solid #f3f4f6">';
+            // Type
+            html += '<td style="padding:10px 12px;vertical-align:top">';
+            if(self.kbEditMode){
+                html += '<select onchange="app.updateKBEntry('+e.id+',\'type\',this.value)" style="font-size:11px;padding:2px 4px;border:1px solid #e5e7eb;border-radius:4px"><option'+(e.type==='Construction'?' selected':'')+'>Construction</option><option'+(e.type==='Non-Construction'?' selected':'')+'>Non-Construction</option></select>';
+            } else {
+                html += '<span style="background:'+typeBg+';color:'+typeCol+';font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;white-space:nowrap">'+e.type+'</span>';
+            }
+            html += '</td>';
+            // Complaint
+            html += '<td style="padding:10px 12px;vertical-align:top;font-weight:600;color:#111">';
+            if(self.kbEditMode){
+                html += '<input value="'+e.complaint.replace(/"/g,'&quot;')+'" onchange="app.updateKBEntry('+e.id+',\'complaint\',this.value)" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid #e5e7eb;border-radius:4px">';
+            } else {
+                html += e.complaint;
+            }
+            html += '</td>';
+            // Urgency
+            html += '<td style="padding:10px 12px;vertical-align:top;font-size:12px;color:'+urgColor+';font-weight:500">';
+            if(self.kbEditMode){
+                html += '<input value="'+e.urgency.replace(/"/g,'&quot;')+'" onchange="app.updateKBEntry('+e.id+',\'urgency\',this.value)" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid #e5e7eb;border-radius:4px">';
+            } else {
+                html += e.urgency;
+            }
+            html += '</td>';
+            // Solutions
+            html += '<td style="padding:10px 12px;vertical-align:top;font-size:12px;color:#4b5563;line-height:1.6">';
+            if(self.kbEditMode){
+                html += '<textarea onchange="app.updateKBEntry('+e.id+',\'solutions\',this.value)" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid #e5e7eb;border-radius:4px;min-height:70px">'+e.solutions+'</textarea>';
+            } else {
+                html += e.solutions;
+            }
+            html += '</td>';
+            if(self.kbEditMode){
+                html += '<td style="padding:10px 12px;vertical-align:top;text-align:center"><button onclick="app.deleteKBEntry('+e.id+')" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:11px;cursor:pointer">Del</button></td>';
+            }
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+    },
+    _defaultKB() {
+        return [
+            {id:1,type:'Construction',complaint:'Leaking pipes or faucets',urgency:'Emergency if severe flooding; non-emergency if minor drip',solutions:'1. Dispatch plumber immediately for severe leaks. 2. Replace washers for minor drips. 3. Shut off water supply if severe.'},
+            {id:2,type:'Construction',complaint:'Broken or malfunctioning HVAC systems',urgency:'Emergency if no heat in winter or AC in extreme heat; non-emergency otherwise',solutions:'1. Call HVAC technician for urgent repair. 2. Provide space heaters/coolers. 3. Schedule regular maintenance.'},
+            {id:3,type:'Construction',complaint:'Cracks in walls or ceilings',urgency:'Emergency if structural collapse risk; non-emergency if cosmetic',solutions:'1. Hire structural engineer for assessment. 2. Patch cosmetic cracks with spackle. 3. Monitor for further damage.'},
+            {id:4,type:'Construction',complaint:'Faulty electrical outlets or wiring',urgency:'Emergency if sparking or fire hazard; non-emergency if isolated outlet failure',solutions:'1. Call electrician for urgent repairs. 2. Replace faulty outlets. 3. Conduct electrical safety inspections.'},
+            {id:5,type:'Construction',complaint:'Poor insulation or drafty windows',urgency:'Non-emergency; discomfort but not immediate danger',solutions:'1. Install weatherstripping on windows. 2. Add insulation to walls. 3. Offer energy-efficient window upgrades.'},
+            {id:6,type:'Construction',complaint:'Water damage or mold growth',urgency:'Emergency if mold poses health risks or water is active; non-emergency if minor',solutions:'1. Remove mold with professional remediation. 2. Fix water source immediately. 3. Improve ventilation in affected areas.'},
+            {id:7,type:'Construction',complaint:'Broken or stuck windows/doors',urgency:'Emergency if affects safety or access; non-emergency if minor inconvenience',solutions:'1. Repair or replace hinges/tracks. 2. Lubricate sticking parts. 3. Ensure ADA compliance for access issues.'},
+            {id:8,type:'Construction',complaint:'Peeling paint or damaged drywall',urgency:'Non-emergency; cosmetic issues are not urgent',solutions:'1. Repaint affected areas. 2. Patch drywall with spackle. 3. Check for underlying moisture damage.'},
+            {id:9,type:'Construction',complaint:'Faulty or outdated appliances',urgency:'Emergency if critical (e.g. stove fire hazard); non-emergency if functional workaround exists',solutions:'1. Repair or replace faulty appliance. 2. Provide temporary appliance. 3. Schedule regular appliance checks.'},
+            {id:10,type:'Construction',complaint:'Roof leaks or structural issues',urgency:'Emergency if active leaks or collapse risk; non-emergency if minor',solutions:'1. Respond immediately for leaks. 2. Hire structural engineer for assessment. 3. Reinforce weak areas.'},
+            {id:11,type:'Construction',complaint:'Uneven or damaged flooring',urgency:'Emergency if tripping hazard; non-emergency if cosmetic',solutions:'1. Replace or level hazardous flooring. 2. Refinish cosmetic damage. 3. Inspect for underlying issues.'},
+            {id:12,type:'Construction',complaint:'Inadequate soundproofing',urgency:'Non-emergency; noise is inconvenient but not urgent',solutions:'1. Install soundproofing materials. 2. Add rugs or curtains to reduce noise. 3. Discuss with tenants for solutions.'},
+            {id:13,type:'Construction',complaint:'Elevator malfunctions',urgency:'Emergency if tenants are trapped or disabled access is affected; non-emergency if minor',solutions:'1. Call elevator technician immediately. 2. Post out-of-service signs. 3. Schedule regular maintenance.'},
+            {id:14,type:'Construction',complaint:'Pest infestations due to structural gaps',urgency:'Emergency if severe (e.g. rodent swarms); non-emergency if minor or isolated',solutions:'1. Hire pest control for immediate action. 2. Seal structural gaps. 3. Schedule regular pest inspections.'},
+            {id:15,type:'Construction',complaint:'Construction noise from ongoing repairs',urgency:'Non-emergency unless occurring outside permitted hours',solutions:'1. Limit work to permitted hours. 2. Notify tenants of schedule. 3. Offer temporary relocation if severe.'},
+            {id:16,type:'Construction',complaint:'Plumbing backups or clogs',urgency:'Emergency if sewage backup or flooding; non-emergency if slow drain',solutions:'1. Call plumber for urgent sewage issues. 2. Use drain snake for minor clogs. 3. Inspect pipes for recurring issues.'},
+            {id:17,type:'Construction',complaint:'Faulty smoke or carbon monoxide detectors',urgency:'Emergency if detectors are malfunctioning; non-emergency if routine battery replacement needed',solutions:'1. Replace or repair detectors immediately. 2. Test all detectors in the building. 3. Schedule annual inspections.'},
+            {id:18,type:'Construction',complaint:'Inadequate or broken lighting in units',urgency:'Emergency if complete lack of lighting; non-emergency if single bulb or fixture issue',solutions:'1. Replace bulbs or fixtures immediately. 2. Ensure adequate safety. 3. Provide temporary lighting if needed.'},
+            {id:19,type:'Construction',complaint:'Malfunctioning or broken locks',urgency:'Emergency if locks fail to secure unit or building; non-emergency if minor wear',solutions:'1. Call locksmith for emergency repairs. 2. Install temporary locks if needed. 3. Upgrade to high-security locks.'},
+            {id:20,type:'Non-Construction',complaint:'Noisy neighbors',urgency:'Non-emergency unless noise is extreme and ongoing',solutions:'1. Mediate discussion between tenants. 2. Issue noise violation notice. 3. Suggest soundproofing solutions.'},
+            {id:21,type:'Non-Construction',complaint:'Insufficient parking availability',urgency:'Non-emergency; parking is a convenience issue',solutions:'1. Assign designated parking spots. 2. Explore nearby parking options. 3. Review lease parking terms.'},
+            {id:22,type:'Non-Construction',complaint:'Slow response to maintenance requests',urgency:'Non-emergency; delays are inconvenient but not urgent',solutions:'1. Implement request tracking system. 2. Hire additional maintenance staff. 3. Communicate expected response times.'},
+            {id:23,type:'Non-Construction',complaint:'Issues with lease terms or renewals',urgency:'Non-emergency; lease disputes are administrative',solutions:'1. Review lease with tenant. 2. Offer mediation for disputes. 3. Clarify terms in writing.'},
+            {id:24,type:'Non-Construction',complaint:'Problems with package delivery',urgency:'Non-emergency; delivery issues are logistical',solutions:'1. Install secure package area. 2. Coordinate with delivery services. 3. Provide delivery tracking assistance.'},
+            {id:25,type:'Non-Construction',complaint:'Inadequate security measures',urgency:'Emergency if immediate safety threat (e.g. broken locks); non-emergency otherwise',solutions:'1. Install or repair locks/cameras. 2. Hire security personnel. 3. Conduct safety audits.'},
+            {id:26,type:'Non-Construction',complaint:'Disputes with roommates or tenants',urgency:'Non-emergency unless escalating to threats or violence',solutions:'1. Facilitate mediation sessions. 2. Review lease agreements. 3. Offer relocation if needed.'},
+            {id:27,type:'Non-Construction',complaint:'Pet policy violations',urgency:'Non-emergency unless pets cause immediate health issues',solutions:'1. Issue written violation notice. 2. Review pet clause with tenant. 3. Escalate to eviction if persistent.'},
+            {id:28,type:'Non-Construction',complaint:'Unclean common areas',urgency:'Non-emergency unless health hazards (e.g. biohazards) are present',solutions:'1. Increase cleaning staff frequency. 2. Post cleaning schedules. 3. Address tenant complaints promptly.'},
+            {id:29,type:'Non-Construction',complaint:'Issues with property management communication',urgency:'Non-emergency; communication issues are administrative',solutions:'1. Assign dedicated tenant liaison. 2. Use communication app for updates. 3. Hold regular tenant meetings.'},
+            {id:30,type:'Non-Construction',complaint:'Insufficient amenities (e.g. gym, pool)',urgency:'Non-emergency; amenities are non-critical',solutions:'1. Upgrade or repair amenities. 2. Offer alternative facility access. 3. Communicate planned improvements.'},
+            {id:31,type:'Non-Construction',complaint:'Billing disputes or unexpected fees',urgency:'Non-emergency; billing issues are administrative',solutions:'1. Review billing records with tenant. 2. Clarify fee structure. 3. Offer payment plans if needed.'},
+            {id:32,type:'Non-Construction',complaint:'Trash or recycling collection issues',urgency:'Non-emergency unless causing health hazards (e.g. pests)',solutions:'1. Coordinate with waste management. 2. Provide additional bins. 3. Educate tenants on proper disposal.'},
+            {id:33,type:'Non-Construction',complaint:'Internet or utility service disruptions',urgency:'Emergency if complete utility loss (e.g. no electricity); non-emergency if partial',solutions:'1. Contact utility provider for urgent fixes. 2. Provide temporary solutions (e.g. Wi-Fi hotspots). 3. Communicate outage updates.'},
+            {id:34,type:'Non-Construction',complaint:'Unclear or unfair rules enforcement',urgency:'Non-emergency; rule disputes are administrative',solutions:'1. Clarify rules in writing. 2. Hold tenant feedback sessions. 3. Ensure consistent enforcement.'},
+            {id:35,type:'Non-Construction',complaint:'Unauthorized occupants',urgency:'Non-emergency unless safety or lease violations are severe',solutions:'1. Verify occupant status with lease. 2. Issue violation notice. 3. Discuss solutions with tenant.'},
+            {id:36,type:'Non-Construction',complaint:'Inadequate lighting in common areas',urgency:'Emergency if complete darkness creates safety risks; non-emergency if dim or aesthetic',solutions:'1. Replace bulbs or fixtures promptly. 2. Install perimeter lighting. 3. Conduct regular lighting checks.'},
+            {id:37,type:'Non-Construction',complaint:'Vandalism or graffiti in common areas',urgency:'Non-emergency unless it poses a security risk',solutions:'1. Remove graffiti promptly. 2. Install security cameras. 3. Engage community to report incidents.'},
+            {id:38,type:'Non-Construction',complaint:'Disruptions from neighboring construction',urgency:'Non-emergency unless safety hazards (e.g. debris falling) are present',solutions:'1. Coordinate with construction crew for updates. 2. Notify tenants of schedule. 3. Offer noise mitigation measures.'}
+        ];
+    },
+    saveLocalStorage() { try{
+          var _calSnap = {appVersion:this.appVersion,issues:this.issues,properties:this.properties,calendarEvents:this.calendarEvents,kbEntries:this.kbEntries||[],generatedLeases:this.generatedLeases,masterTemplate:this.masterTemplate,unitTemplates:this.unitTemplates};
+          localStorage.setItem('pmData',JSON.stringify(_calSnap));
+          // Save to Supabase via parent relay
+          try { window.parent.postMessage({type:'APEX_PM_SAVE', payload:_calSnap}, '*'); } catch(pe){}
+        }catch(e){} },
+    loadLocalStorage() { try{const data=localStorage.getItem('pmData');if(data){const parsed=JSON.parse(data);if(parsed.appVersion>=this.appVersion)Object.assign(this,parsed);if(!this.kbEntries||!this.kbEntries.length)this.kbEntries=this._defaultKB();}}catch(e){} }
+};
+
+document.addEventListener('DOMContentLoaded',()=>{
+    try{app.init();}catch(e){console.error("app.init:",e);}
+    document.getElementById('btn-add-issue').addEventListener('click',()=>{const s=document.getElementById('form-issue-business');s.innerHTML='';const b=new Set();app.properties.forEach(p=>p.tenants.forEach(t=>{if(!t.isVacant)b.add(t.business);}));b.forEach(biz=>{const o=document.createElement('option');o.value=biz;o.textContent=biz;s.appendChild(o);});const ps=document.getElementById('form-issue-property');ps.innerHTML='';app.properties.forEach(p=>{const o=document.createElement('option');o.value=p.name;o.textContent=p.name;ps.appendChild(o);});app.openModal('modal-add-issue');});
+    document.getElementById('btn-export-issues').addEventListener('click',()=>{let csv='Issue,Business,Status\n';app.issues.forEach(i=>{csv+=`"${i.name}","${i.business}","${i.status}"\n`;});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='issues.csv';a.click();});
+    document.getElementById('btn-add-property').addEventListener('click',()=>app.openModal('modal-add-property'));
+    document.getElementById('btn-add-tenant').addEventListener('click',()=>{const s=document.getElementById('form-tenant-property');s.innerHTML='';app.properties.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;s.appendChild(o);});app.openModal('modal-add-tenant');});
+    document.getElementById('btn-export-tenants').addEventListener('click',()=>{let csv='Property,Business,Rent\n';app.properties.forEach(p=>p.tenants.forEach(t=>{if(!t.isVacant)csv+=`"${p.name}","${t.business}","${t.rent}"\n`;}));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='tenants.csv';a.click();});
+    document.getElementById('btn-export-ics').addEventListener('click',()=>{let ics='BEGIN:VCALENDAR\nVERSION:2.0\n';app.calendarEvents.forEach(e=>{ics+=`BEGIN:VEVENT\nDTSTART:${e.date.replace(/-/g,'')}\nSUMMARY:${e.title}\nEND:VEVENT\n`;});ics+='END:VCALENDAR';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='events.ics';a.click();});
+    document.getElementById('btn-sync-google-cal').addEventListener('click',()=>app.syncGoogleCalendar());
+    document.getElementById('btn-google-cal').addEventListener('click',()=>alert('Export .ics and import to Google Calendar.'));
+    const btnAll=document.getElementById('btn-generate-all-tenants');if(btnAll)btnAll.addEventListener('click',()=>alert('Feature coming soon.'));
+});
+    </script>
+<script>document.addEventListener('DOMContentLoaded',function(){if(typeof app!=='undefined')app.switchPage('calendar');});</script><script>
+window.alert=function(m){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:99999;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.4)';
+  b.textContent=m;b.onclick=function(){this.remove();};
+  document.body.appendChild(b);
+  setTimeout(function(){if(b.parentNode)b.remove();},4000);
+};
+window.confirm=function(m){return true;};
+</script>
+
+<script>
+
+// ── Calendar state ─────────────────────────────────────────────
+var _calView='events';   // 'events' | 'calls'
+var _calPeriod='month';  // 'month' | 'week'
+var _calOffset=0;        // weeks/months offset from today
+var _calFilter='all';
+var _calCallDay=null;    // selected day in call log view
+
+var _typeColors={
+  lease:    {chip:'ev-lease',    label:'Lease Expiration',  icon:'🔑'},
+  increase: {chip:'ev-increase', label:'Rental Increase',   icon:'📈'},
+  issue:    {chip:'ev-issue',    label:'Issue',             icon:'🔴'},
+  rock:     {chip:'ev-rock',     label:'Rock',              icon:'🪨'},
+  custom:   {chip:'ev-custom',   label:'Custom Event',      icon:'📌'},
+};
+
+function calSetView(v){
+  _calView=v; _calOffset=0;
+  document.querySelectorAll('.cal-view-tab[id^="cvt-e"], .cal-view-tab[id^="cvt-c"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('cvt-'+v).classList.add('active');
+  document.getElementById('ev-filters').style.display=v==='events'?'flex':'none';
+  calRender();
+}
+function calSetPeriod(p){
+  _calPeriod=p; _calOffset=0;
+  document.querySelectorAll('.cal-view-tab[id^="cvt-m"], .cal-view-tab[id^="cvt-w"], .cal-view-tab[id^="cvt-y"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('cvt-'+p).classList.add('active');
+  calRender();
+}
+function calNav(dir){ _calOffset+=dir; _calCallDay=null; calRender(); }
+function calToggleFilter(f){
+  _calFilter=f;
+  document.querySelectorAll('.ev-filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.ev-filter-btn.f-'+f).classList.add('active');
+  calRender();
+}
+
+function calGetEvents(){
+  if(!window._calAllEvents){ app.buildCalendarEventsFromData(); }
+  var evs=window._calAllEvents||[];
+  if(_calFilter!=='all') evs=evs.filter(e=>e.type===_calFilter);
+  return evs;
+}
+
+function calDateStr(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function calRender(){
+  app.buildCalendarEventsFromData();
+  if(_calView==='events'){
+    if(_calPeriod==='year') calRenderEventsYear();
+    else if(_calPeriod==='month') calRenderEventsMonth();
+    else calRenderEventsWeek();
+  } else {
+    if(_calPeriod==='year') calRenderCallsYear();
+    else if(_calPeriod==='month') calRenderCallsMonth();
+    else calRenderCallsWeek();
+  }
+}
+
+// ── Events — Month ──────────────────────────────────────────────
+function calRenderEventsMonth(){
+  var today=new Date();
+  var ref=new Date(today.getFullYear(), today.getMonth()+_calOffset, 1);
+  document.getElementById('cal-period-label').textContent=ref.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  document.getElementById('call-stats-panel').style.display='none';
+
+  var year=ref.getFullYear(), month=ref.getMonth();
+  var firstDay=new Date(year,month,1).getDay();
+  var daysInMonth=new Date(year,month+1,0).getDate();
+  var evs=calGetEvents();
+  var todayStr=calDateStr(today);
+
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var html='<div class="month-grid">';
+  days.forEach(d=>{ html+='<div class="dh">'+d+'</div>'; });
+  for(var i=0;i<firstDay;i++) html+='<div class="month-cell empty"></div>';
+  for(var day=1;day<=daysInMonth;day++){
+    var ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    var dayEvs=evs.filter(e=>e.date===ds);
+    var isToday=ds===todayStr;
+    html+='<div class="month-cell'+(isToday?' today':'')+(dayEvs.length?' has-event':'')+'">';
+    html+='<div class="day-num">'+day+'</div>';
+    var shown=dayEvs.slice(0,3);
+    shown.forEach(function(ev){
+      var tc=(_typeColors[ev.type]||{chip:'ev-custom'}).chip;
+      html+='<div class="ev-chip '+tc+'" onclick="calShowEvent('+JSON.stringify(ev).replace(/"/g,'&quot;')+')" title="'+ev.title.replace(/"/g,'&quot;')+'">'+(_typeColors[ev.type]||{icon:'📌'}).icon+' '+ev.title+'</div>';
+    });
+    if(dayEvs.length>3) html+='<div class="ev-more" data-ds="'+ds+'" onclick="calShowDayEvents(this.dataset.ds)">+' +(dayEvs.length-3)+' more</div>';
+    html+='</div>';
+  }
+  html+='</div>';
+  document.getElementById('cal-main-grid').innerHTML=html;
+}
+
+// ── Events — Week ───────────────────────────────────────────────
+function calRenderEventsWeek(){
+  var today=new Date();
+  var dow=today.getDay();
+  var weekStart=new Date(today); weekStart.setDate(today.getDate()-dow+(_calOffset*7));
+  var weekEnd=new Date(weekStart); weekEnd.setDate(weekStart.getDate()+6);
+  var todayStr=calDateStr(today);
+
+  document.getElementById('cal-period-label').textContent=
+    weekStart.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+
+    weekEnd.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('call-stats-panel').style.display='none';
+
+  var evs=calGetEvents();
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var html='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">';
+  for(var d=0;d<7;d++){
+    var dd=new Date(weekStart); dd.setDate(weekStart.getDate()+d);
+    var ds=calDateStr(dd);
+    var dayEvs=evs.filter(e=>e.date===ds);
+    var isToday=ds===todayStr;
+    html+='<div style="background:#fff;border:1px solid '+(isToday?'#2563eb':'#e2e8f0')+';border-radius:8px;padding:10px;min-height:120px;'+(isToday?'background:#eff6ff;':'')+'">'+
+      '<div style="text-align:center;margin-bottom:8px">'+
+        '<div style="font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase">'+days[d]+'</div>'+
+        '<div style="font-size:20px;font-weight:800;color:'+(isToday?'#2563eb':'#1e293b')+'">'+dd.getDate()+'</div>'+
+      '</div>';
+    if(dayEvs.length===0) html+='<div style="font-size:11px;color:#cbd5e1;text-align:center">—</div>';
+    dayEvs.forEach(function(ev){
+      var tc=(_typeColors[ev.type]||{chip:'ev-custom'}).chip;
+      html+='<div class="ev-chip '+tc+'" style="margin-bottom:4px;white-space:normal;line-height:1.4" onclick="calShowEvent('+JSON.stringify(ev).replace(/"/g,'&quot;')+')" title="'+ev.title.replace(/"/g,'&quot;')+'">'+(_typeColors[ev.type]||{icon:'📌'}).icon+' '+ev.title+'</div>';
+    });
+    html+='</div>';
+  }
+  html+='</div>';
+  document.getElementById('cal-main-grid').innerHTML=html;
+}
+
+// ── Call Log — Month ────────────────────────────────────────────
+function calGetCallLog(){
+  // callLog lives in the parent page
+  try{ return window.parent.callLog || []; } catch(e){ return []; }
+}
+
+function calBuildCallsByDay(calls){
+  var byDay={};
+  calls.forEach(function(r){
+    var dt=r.created_at||r.timestamp||'';
+    if(!dt) return;
+    var ds=dt.slice(0,10);
+    if(!byDay[ds]) byDay[ds]={total:0,answered:0,noAnswer:0,callers:new Set(),entries:[]};
+    byDay[ds].total++;
+    byDay[ds].entries.push(r);
+    byDay[ds].callers.add(r.caller_name||r.sheetName||'?');
+    var st=r.call_status||r.callStatus||'';
+    if(st==='Answered') byDay[ds].answered++;
+    else if(st==='No Answer') byDay[ds].noAnswer++;
+  });
+  return byDay;
+}
+
+function calRenderCallsMonth(){
+  var today=new Date();
+  var ref=new Date(today.getFullYear(),today.getMonth()+_calOffset,1);
+  document.getElementById('cal-period-label').textContent=ref.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+
+  var calls=calGetCallLog();
+  var byDay=calBuildCallsByDay(calls);
+  var year=ref.getFullYear(), month=ref.getMonth();
+  var firstDay=new Date(year,month,1).getDay();
+  var daysInMonth=new Date(year,month+1,0).getDate();
+  var todayStr=calDateStr(today);
+
+  // Stats for this month
+  var monthTotal=0,monthAnswered=0,monthNA=0;
+  for(var d=1;d<=daysInMonth;d++){
+    var ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    if(byDay[ds]){monthTotal+=byDay[ds].total;monthAnswered+=byDay[ds].answered;monthNA+=byDay[ds].noAnswer;}
+  }
+  var maxDay=Object.values(byDay).reduce(function(m,v){return v.total>m?v.total:m;},1);
+
+  var statsHtml='<div class="call-stat-row" style="margin-bottom:14px">'+
+    '<div class="call-stat"><div class="v">'+monthTotal+'</div><div class="l">Total Calls</div></div>'+
+    '<div class="call-stat"><div class="v" style="color:#16a34a">'+monthAnswered+'</div><div class="l">Answered</div></div>'+
+    '<div class="call-stat"><div class="v" style="color:#dc2626">'+monthNA+'</div><div class="l">No Answer</div></div>'+
+    '<div class="call-stat"><div class="v">'+Math.round(monthTotal/(daysInMonth||1)*10)/10+'</div><div class="l">Avg/Day</div></div>'+
+  '</div>';
+
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var html='<div class="call-month-grid">';
+  days.forEach(d=>{ html+='<div class="dh" style="background:#f8fafc;padding:8px 4px;text-align:center;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">'+d+'</div>'; });
+  for(var i=0;i<firstDay;i++) html+='<div class="call-month-cell empty"></div>';
+  for(var day=1;day<=daysInMonth;day++){
+    var ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    var data=byDay[ds];
+    var isToday=ds===todayStr;
+    var isSelected=_calCallDay===ds;
+    html+='<div class="call-month-cell'+(isToday?' today':'')+(data?' has-calls':'')+'" '+
+      (data?'onclick="calSelectCallDay(this.dataset.ds)" data-ds="'+ds+'"':'')+
+      ' style="'+(isSelected?'border:2px solid #2563eb;':'')+'">';
+    html+='<div class="cmn">'+day+'</div>';
+    if(data){
+      html+='<div class="cmc">'+data.total+'</div>';
+      html+='<div class="call-mini-bar"><div class="call-mini-fill" style="width:'+Math.round(data.total/maxDay*100)+'%"></div></div>';
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+
+  var statsPanel=document.getElementById('call-stats-panel');
+  statsPanel.style.display='block';
+  statsPanel.innerHTML=statsHtml;
+  document.getElementById('cal-main-grid').innerHTML=html;
+
+  if(_calCallDay) setTimeout(function(){ calRenderCallDayDetail(_calCallDay,byDay); },10);
+}
+
+// ── Call Log — Week ─────────────────────────────────────────────
+function calRenderCallsWeek(){
+  var today=new Date();
+  var dow=today.getDay();
+  var weekStart=new Date(today); weekStart.setDate(today.getDate()-dow+(_calOffset*7));
+  var todayStr=calDateStr(today);
+
+  document.getElementById('cal-period-label').textContent=
+    weekStart.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+
+    new Date(weekStart.getTime()+6*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+  var calls=calGetCallLog();
+  var byDay=calBuildCallsByDay(calls);
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  var weekTotal=0;
+  var dayData=[];
+  for(var d=0;d<7;d++){
+    var dd=new Date(weekStart.getTime()+d*86400000);
+    var ds=calDateStr(dd);
+    var data=byDay[ds]||null;
+    if(data) weekTotal+=data.total;
+    dayData.push({dd,ds,data});
+  }
+  var maxCalls=dayData.reduce(function(m,x){return x.data&&x.data.total>m?x.data.total:m;},1);
+
+  var statsHtml='<div class="call-stat-row" style="margin-bottom:14px">'+
+    '<div class="call-stat"><div class="v">'+weekTotal+'</div><div class="l">This Week</div></div>'+
+    '<div class="call-stat"><div class="v">'+dayData.filter(x=>x.data).length+'</div><div class="l">Active Days</div></div>'+
+    '<div class="call-stat"><div class="v">'+Math.round(weekTotal/7*10)/10+'</div><div class="l">Avg/Day</div></div>'+
+    '<div class="call-stat"><div class="v">'+dayData.reduce(function(m,x){return x.data&&x.data.total>m?x.data.total:m;},0)+'</div><div class="l">Best Day</div></div>'+
+  '</div>';
+
+  var html='<div class="call-week-grid">';
+  dayData.forEach(function(x){
+    var isToday=x.ds===todayStr;
+    var isSelected=_calCallDay===x.ds;
+    var pct=x.data?Math.round(x.data.total/maxCalls*100):0;
+    html+='<div class="call-week-cell'+(isToday?' today':'')+(x.data?' has-calls':'')+'" '+
+      (x.data?'onclick="calSelectCallDay(this.dataset.ds)" data-ds="'+x.ds+'"':'')+
+      ' style="'+(isSelected?'border:2px solid #2563eb;background:#eff6ff;':'')+'">';
+    html+='<div class="cwd">'+days[x.dd.getDay()]+'</div>';
+    html+='<div class="cwn">'+x.dd.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div>';
+    html+='<div class="cwc">'+(x.data?x.data.total:'—')+'</div>';
+    if(x.data){
+      html+='<div style="font-size:10px;color:#16a34a">✓ '+x.data.answered+'</div>';
+      html+='<div style="font-size:10px;color:#dc2626">✗ '+x.data.noAnswer+'</div>';
+      html+='<div class="call-bar" style="margin-top:6px"><div class="call-bar-fill" style="width:'+pct+'%"></div></div>';
+    }
+    html+='</div>';
+  });
+  html+='</div>';
+
+  var statsPanel=document.getElementById('call-stats-panel');
+  statsPanel.style.display='block';
+  statsPanel.innerHTML=statsHtml;
+  document.getElementById('cal-main-grid').innerHTML=html;
+
+  if(_calCallDay) setTimeout(function(){ calRenderCallDayDetail(_calCallDay,byDay); },10);
+}
+
+// ── Call day detail ─────────────────────────────────────────────
+function calSelectCallDay(ds){
+  _calCallDay=(_calCallDay===ds)?null:ds;
+  calRender();
+}
+
+function calRenderCallDayDetail(ds,byDay){
+  var data=byDay[ds];
+  if(!data) return;
+  var existing=document.getElementById('call-day-detail');
+  if(existing) existing.remove();
+
+  var callers=Array.from(data.callers).join(', ');
+  var html='<div id="call-day-detail" class="call-detail-panel">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+      '<div style="font-size:14px;font-weight:700;color:#1e293b">'+new Date(ds+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</div>'+
+      '<button id="_cdd_x" style="background:#f1f5f9;border:none;border-radius:6px;padding:4px 10px;cursor:pointer">✕</button>'+
+    '</div>'+
+    '<div class="call-stat-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">'+
+      '<div class="call-stat"><div class="v">'+data.total+'</div><div class="l">Total</div></div>'+
+      '<div class="call-stat"><div class="v" style="color:#16a34a">'+data.answered+'</div><div class="l">Answered</div></div>'+
+      '<div class="call-stat"><div class="v" style="color:#dc2626">'+data.noAnswer+'</div><div class="l">No Answer</div></div>'+
+      '<div class="call-stat"><div class="v">'+data.callers.size+'</div><div class="l">Callers</div></div>'+
+    '</div>'+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:10px">Callers: <strong>'+callers+'</strong></div>'+
+    '<div style="max-height:220px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+      '<thead><tr style="background:#f1f5f9"><th style="padding:6px 8px;text-align:left">Time</th><th style="padding:6px 8px;text-align:left">Caller</th><th style="padding:6px 8px;text-align:left">Lead</th><th style="padding:6px 8px;text-align:left">Status</th></tr></thead><tbody>'+
+    data.entries.slice(0,50).map(function(r){
+      var t=r.created_at||r.timestamp||'';
+      var timeStr=t?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—';
+      var st=r.call_status||r.callStatus||'';
+      var stColor=st==='Answered'?'#16a34a':st==='No Answer'?'#dc2626':'#64748b';
+      return '<tr style="border-bottom:1px solid #f3f4f6">'+
+        '<td style="padding:5px 8px;color:#64748b">'+timeStr+'</td>'+
+        '<td style="padding:5px 8px;font-weight:600">'+escHtml(r.caller_name||r.sheetName||'—')+'</td>'+
+        '<td style="padding:5px 8px">'+escHtml(r.owner_name||r.ownerName||'—')+'</td>'+
+        '<td style="padding:5px 8px;color:'+stColor+';font-weight:600">'+escHtml(st||'—')+'</td>'+
+      '</tr>';
+    }).join('')+
+    '</tbody></table></div>'+
+  '</div>';
+
+  document.getElementById('cal-main-grid').insertAdjacentHTML('afterend', html);
+  var _cddx=document.getElementById('_cdd_x');if(_cddx)_cddx.addEventListener('click',function(){var d=document.getElementById('call-day-detail');if(d)d.remove();_calCallDay=null;});
+}
+
+// ── Event detail modal ──────────────────────────────────────────
+function calShowEvent(ev){
+  if(typeof ev==='string') ev=JSON.parse(ev);
+  var tc=_typeColors[ev.type]||{chip:'ev-custom',label:'Event',icon:'📌'};
+  var detail=ev.detail||{};
+  var html='<div class="ev-detail-type '+tc.chip+'">'+tc.icon+' '+tc.label+'</div>'+
+    '<div class="ev-detail-title">'+escHtml(ev.title)+'</div>'+
+    '<div class="ev-detail-date">📅 '+new Date(ev.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</div>';
+  if(ev.property) html+='<div class="ev-detail-field"><span class="ev-detail-label">Property</span><span class="ev-detail-val">'+escHtml(ev.property)+'</span></div>';
+  Object.entries(detail).forEach(function(kv){
+    html+='<div class="ev-detail-field"><span class="ev-detail-label">'+kv[0].charAt(0).toUpperCase()+kv[0].slice(1)+'</span><span class="ev-detail-val">'+escHtml(String(kv[1]))+'</span></div>';
+  });
+  document.getElementById('ev-detail-content').innerHTML=html;
+  document.getElementById('ev-detail-modal').classList.add('open');
+}
+
+function calShowDayEvents(ds){
+  var evs=calGetEvents().filter(e=>e.date===ds);
+  var html='<div style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:12px">'+
+    new Date(ds+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+
+  '</div>';
+  evs.forEach(function(ev){
+    var tc=_typeColors[ev.type]||{chip:'ev-custom',label:'Event',icon:'📌'};
+    html+='<div class="ev-chip '+tc.chip+'" style="padding:8px 12px;margin-bottom:6px;cursor:pointer;white-space:normal;border-radius:6px;font-size:13px" onclick="calShowEvent('+JSON.stringify(ev).replace(/"/g,'&quot;')+')">'+ tc.icon+' '+escHtml(ev.title)+'</div>';
+  });
+  document.getElementById('ev-detail-content').innerHTML=html;
+  document.getElementById('ev-detail-modal').classList.add('open');
+}
+
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Rocks from parent ───────────────────────────────────────────
+function calGetRockEvents(){
+  try{
+    var rocks=window.parent.ROCKS||[];
+    var wks=window.parent.WKS||[];
+    var evs=[];
+    rocks.forEach(function(r){
+      r.steps.forEach(function(step){
+        var ds=wks[step.week];
+        if(ds) evs.push({id:'rock_'+r.id+'_'+step.week,title:'Rock: '+r.name+' — '+step.task,date:ds,type:'rock',property:'',detail:{owner:r.owner||'',status:step.done?'Done':'Pending',week:'Week '+(step.week+1)}});
+      });
+    });
+    return evs;
+  }catch(e){return [];}
+}
+
+// Full calendar event builder - pulls from ALL data sources
+app.buildCalendarEventsFromData=function(){
+  var events=[];
+  var id=0;
+  function ev(title,date,type,property,detail){
+    if(!date||date==='Invalid Date') return;
+    // Validate date format
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    events.push({id:'cal_'+(++id),title:title,date:date,type:type,property:property||'',detail:detail||{}});
+  }
+
+  // ── Properties (Lead Tracker via parent page) ───────────────
+  try{
+    var parentProps=window.parent.properties||[];
+    parentProps.forEach(function(p){
+      (p.tenants||[]).forEach(function(t){
+        if(t.isVacant) return;
+        if(t.start) ev('Lease Start — '+t.business,t.start,'lease',p.name,{business:t.business,contact:t.contact,phone:t.phone,rent:'$'+t.rent,sqft:t.sqft});
+        if(t.end)   ev('Lease Expiration — '+t.business,t.end,'lease',p.name,{business:t.business,contact:t.contact,phone:t.phone,rent:'$'+t.rent,sqft:t.sqft});
+        (t.increases||[]).forEach(function(inc){
+          if(inc.date) ev('Rental Increase — '+t.business,inc.date,'increase',p.name,{from:'$'+inc.current,to:'$'+inc.future});
+        });
+      });
+      // Vacancies - date added
+      (p.vacancies||p.tenants||[]).forEach(function(t){
+        if(t.isVacant&&t.dateAdded) ev('Vacancy Added — '+t.business,t.dateAdded,'custom',p.name,{sqft:t.sqft,unit:t.unit||''});
+      });
+    });
+  }catch(e){}
+
+  // ── Parent page EOS Issues ───────────────────────────────────
+  try{
+    var parentIss=window.parent.ISS||[];
+    parentIss.forEach(function(iss){
+      if(iss.d) ev('Issue: '+iss.t,iss.d,'issue','',{by:iss.by,status:iss.c?'Solved':'Open'});
+    });
+  }catch(e){}
+
+  // ── PM App Issues ────────────────────────────────────────────
+  (app.issues||[]).forEach(function(iss){
+    if(iss.dateReported) ev('Issue: '+iss.name,iss.dateReported,'issue',iss.building||'',{business:iss.business,contact:iss.contact,status:iss.status,healthSafety:iss.healthSafety?'Yes':'No'});
+    if(iss.solvedDate&&iss.status==='solved') ev('Issue Resolved: '+iss.name,iss.solvedDate,'custom',iss.building||'',{business:iss.business,note:iss.solvedNote});
+    // Issue updates with dates
+    (iss.updates||[]).forEach(function(u){
+      if(u.date) ev('Issue Update: '+iss.name,u.date,'custom',iss.building||'',{text:u.text,business:iss.business});
+    });
+  });
+
+  // ── Parent EOS Rocks ────────────────────────────────────────
+  try{
+    var parentRocks=window.parent.ROCKS||[];
+    var parentWks=window.parent.WKS||[];
+    parentRocks.forEach(function(r){
+      r.steps.forEach(function(step){
+        var ds=parentWks[step.week];
+        if(ds) ev('Rock: '+r.name+' — '+step.task,ds,'rock','',{owner:r.owner||'',status:step.done?'Done':'Pending',week:'Week '+(step.week+1)});
+      });
+    });
+  }catch(e){}
+
+  // ── Parent VTO dates ─────────────────────────────────────────
+  try{
+    var parentVtos=window.parent.VTO_LIST||[];
+    parentVtos.forEach(function(vto){
+      if(vto.date) ev('V/TO Created: '+vto.name,vto.date,'custom','',{name:vto.name});
+      if(vto.threeYearPicture&&vto.threeYearPicture.futureDate) ev('3-Year Picture Date',vto.threeYearPicture.futureDate,'custom','',{vto:vto.name});
+      if(vto.oneYearPlan&&vto.oneYearPlan.futureDate) ev('1-Year Plan Date',vto.oneYearPlan.futureDate,'custom','',{vto:vto.name});
+      if(vto.rocks&&vto.rocks.futureDate) ev('Rocks Target Date',vto.rocks.futureDate,'custom','',{vto:vto.name});
+    });
+  }catch(e){}
+
+  // ── Manual calendar events (added via + Add Event) ───────────
+  (app.calendarEvents||[]).forEach(function(ce){
+    ev(ce.title,ce.date,ce.type||'custom',ce.property||'',{});
+  });
+
+  // Deduplicate by title+date
+  var seen={};
+  events=events.filter(function(e){
+    var key=e.title+e.date;
+    if(seen[key]) return false;
+    seen[key]=true;
+    return true;
+  });
+
+  window._calAllEvents=events;
+};
+
+
+// ── Events — Year ───────────────────────────────────────────────
+function calRenderEventsYear(){
+  var today=new Date();
+  var year=today.getFullYear()+_calOffset;
+  var todayStr=calDateStr(today);
+  document.getElementById('cal-period-label').textContent=String(year);
+  document.getElementById('call-stats-panel').style.display='none';
+  var evs=calGetEvents();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var fullMonths=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var html='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">';
+  for(var mi=0;mi<12;mi++){
+    var daysInMonth=new Date(year,mi+1,0).getDate();
+    var firstDay=new Date(year,mi,1).getDay();
+    var monthEvs=evs.filter(function(e){return e.date&&e.date.startsWith(year+'-'+String(mi+1).padStart(2,'0'));});
+    html+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">';
+    html+='<div style="background:#0f3460;color:#fff;padding:8px 12px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center">';
+    html+='<span>'+fullMonths[mi]+'</span>';
+    if(monthEvs.length) html+='<span style="background:rgba(255,255,255,.2);border-radius:10px;padding:1px 7px;font-size:11px;">'+monthEvs.length+' event'+(monthEvs.length!==1?'s':'')+'</span>';
+    html+='</div>';
+    // Mini calendar grid
+    html+='<div style="padding:8px;">';
+    html+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:4px;">';
+    ['S','M','T','W','T','F','S'].forEach(function(d){ html+='<div style="text-align:center;font-size:9px;font-weight:700;color:#94a3b8;padding:2px;">'+d+'</div>'; });
+    html+='</div>';
+    html+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;">';
+    for(var i=0;i<firstDay;i++) html+='<div></div>';
+    for(var day=1;day<=daysInMonth;day++){
+      var ds=year+'-'+String(mi+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+      var dayEvs=evs.filter(function(e){return e.date===ds;});
+      var isToday=ds===todayStr;
+      var hasEv=dayEvs.length>0;
+      var dayStyle=isToday?'background:#2563eb;color:#fff;font-weight:800;':hasEv?'background:#dbeafe;color:#1d4ed8;font-weight:700;':'color:#374151;';
+      var dayTitle=dayEvs.length?dayEvs.map(function(e){return e.title;}).join(', '):'';
+      html+='<div '+(hasEv?'data-ds="'+ds+'" onclick="calShowDayEvents(this.dataset.ds)"':'')+' style="text-align:center;font-size:10px;padding:2px 1px;border-radius:3px;cursor:'+(hasEv?'pointer':'default')+';'+dayStyle+'" title="'+dayTitle+'">';
+      html+=day;
+      if(dayEvs.length>0&&!isToday) html+='<div style="width:4px;height:4px;border-radius:50%;background:#2563eb;margin:1px auto 0;"></div>';
+      html+='</div>';
+    }
+    html+='</div>';
+    // Event list for this month (compact)
+    if(monthEvs.length){
+      html+='<div style="margin-top:6px;border-top:1px solid #f1f5f9;padding-top:6px;max-height:80px;overflow-y:auto;">';
+      monthEvs.slice(0,5).forEach(function(ev){
+        var tc=(_typeColors[ev.type]||{chip:'ev-custom'}).chip;
+        var icon=(_typeColors[ev.type]||{icon:'📌'}).icon;
+        html+='<div class="ev-chip '+tc+'" onclick="calShowEvent('+JSON.stringify(ev).replace(/"/g,'&quot;')+')" style="margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;cursor:pointer;">'+icon+' '+ev.date.slice(8)+' '+ev.title+'</div>';
+      });
+      if(monthEvs.length>5) html+='<div style="font-size:10px;color:#6366f1;font-weight:600;">+' +(monthEvs.length-5)+' more</div>';
+      html+='</div>';
+    }
+    html+='</div></div>';
+  }
+  html+='</div>';
+  document.getElementById('cal-main-grid').innerHTML=html;
+}
+
+// ── Calls — Year ────────────────────────────────────────────────
+function calRenderCallsYear(){
+  var today=new Date();
+  var year=today.getFullYear()+_calOffset;
+  document.getElementById('cal-period-label').textContent=String(year);
+  var calls=calGetCallLog();
+  var byDay=calBuildCallsByDay(calls);
+  // Aggregate by month
+  var byMonth={};
+  Object.keys(byDay).forEach(function(ds){
+    if(!ds.startsWith(year+'-')) return;
+    var mi=parseInt(ds.slice(5,7))-1;
+    if(!byMonth[mi]) byMonth[mi]={total:0,answered:0,noAnswer:0,days:0};
+    byMonth[mi].total+=byDay[ds].total;
+    byMonth[mi].answered+=byDay[ds].answered;
+    byMonth[mi].noAnswer+=byDay[ds].noAnswer;
+    byMonth[mi].days++;
+  });
+  var yearTotal=Object.values(byMonth).reduce(function(s,m){return s+m.total;},0);
+  var yearAnswered=Object.values(byMonth).reduce(function(s,m){return s+m.answered;},0);
+  var yearNA=Object.values(byMonth).reduce(function(s,m){return s+m.noAnswer;},0);
+  var maxMonth=Object.values(byMonth).reduce(function(m,v){return v.total>m?v.total:m;},1);
+
+  var statsHtml='<div class="call-stat-row" style="margin-bottom:14px">'+
+    '<div class="call-stat"><div class="v">'+yearTotal+'</div><div class="l">Year Total</div></div>'+
+    '<div class="call-stat"><div class="v" style="color:#16a34a">'+yearAnswered+'</div><div class="l">Answered</div></div>'+
+    '<div class="call-stat"><div class="v" style="color:#dc2626">'+yearNA+'</div><div class="l">No Answer</div></div>'+
+    '<div class="call-stat"><div class="v">'+Math.round(yearTotal/12)+'</div><div class="l">Avg/Month</div></div>'+
+  '</div>';
+
+  var fullMonths=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var html='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">';
+  for(var mi=0;mi<12;mi++){
+    var data=byMonth[mi];
+    html+='<div class="call-day-card" style="'+(data?'cursor:pointer':'')+(data&&_calCallDay&&_calCallDay.startsWith(year+'-'+String(mi+1).padStart(2,'0'))?' border:2px solid #2563eb;':'')+'" '+(data?'onclick="calSelectCallMonth('+year+','+mi+')"':'')+'>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+        '<div style="font-size:13px;font-weight:700;color:#1e293b;">'+fullMonths[mi]+'</div>'+
+        '<div class="call-count-badge" style="'+(data?'':'background:#e2e8f0;color:#94a3b8;font-size:11px;')+'">'+( data?data.total:'—' )+'</div>'+
+      '</div>';
+    if(data){
+      html+='<div style="font-size:11px;color:#6b7280;margin-bottom:6px;"><span style="color:#16a34a;font-weight:600;">✓'+data.answered+'</span> · <span style="color:#dc2626;font-weight:600;">✗'+data.noAnswer+'</span> · <span>'+data.days+' day'+(data.days!==1?'s':'')+'</span></div>';
+      html+='<div class="call-bar"><div class="call-bar-fill" style="width:'+Math.round(data.total/maxMonth*100)+'%"></div></div>';
+    } else {
+      html+='<div style="font-size:11px;color:#d1d5db;">No calls recorded</div>';
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+
+  var statsPanel=document.getElementById('call-stats-panel');
+  statsPanel.style.display='block';
+  statsPanel.innerHTML=statsHtml;
+  document.getElementById('cal-main-grid').innerHTML=html;
+}
+
+function calCloseMonthDetail(){
+  var d=document.getElementById('call-day-detail');
+  if(d)d.remove();
+  _calCallDay=null;
+}
+function calSelectCallMonth(year, mi){
+  var monthStr=year+'-'+String(mi+1).padStart(2,'0');
+  _calCallDay=(_calCallDay&&_calCallDay.startsWith(monthStr))?null:monthStr;
+  calRender();
+  if(_calCallDay){
+    // Show all calls in that month
+    var calls=calGetCallLog();
+    var monthCalls=calls.filter(function(r){
+      var dt=r.created_at||r.timestamp||'';
+      return dt.startsWith(monthStr);
+    });
+    if(!monthCalls.length) return;
+    var byDay=calBuildCallsByDay(monthCalls);
+    setTimeout(function(){
+      var existing=document.getElementById('call-day-detail');
+      if(existing) existing.remove();
+      var fullMonths=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      var html='<div id="call-day-detail" class="call-detail-panel">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+          '<div style="font-size:14px;font-weight:700;color:#1e293b;">'+fullMonths[mi]+' '+year+'</div>'+
+          '<button onclick="calCloseMonthDetail()" style="background:#f1f5f9;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;">✕</button>'+
+        '</div>'+
+        '<div class="call-stat-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">'+
+          '<div class="call-stat"><div class="v">'+monthCalls.length+'</div><div class="l">Total</div></div>'+
+          '<div class="call-stat"><div class="v">'+Object.keys(byDay).length+'</div><div class="l">Active Days</div></div>'+
+          '<div class="call-stat"><div class="v">'+Math.round(monthCalls.length/Object.keys(byDay).length||0)+'</div><div class="l">Avg/Day</div></div>'+
+        '</div>'+
+        '<div style="max-height:200px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+        '<thead><tr style="background:#f1f5f9"><th style="padding:5px 8px;text-align:left;">Date</th><th style="padding:5px 8px;text-align:right;">Calls</th><th style="padding:5px 8px;text-align:right;">Answered</th></tr></thead><tbody>'+
+        Object.entries(byDay).sort(function(a,b){return a[0]<b[0]?-1:1;}).map(function(kv){
+          return '<tr style="border-bottom:1px solid #f3f4f6"><td style="padding:4px 8px;">'+kv[0]+'</td><td style="padding:4px 8px;text-align:right;font-weight:700;">'+kv[1].total+'</td><td style="padding:4px 8px;text-align:right;color:#16a34a;">'+kv[1].answered+'</td></tr>';
+        }).join('')+
+        '</tbody></table></div></div>';
+      document.getElementById('cal-main-grid').insertAdjacentHTML('afterend', html);
+    }, 10);
+  }
+}
+
+// ── Boot ────────────────────────────────────────────────────────
+try{app.init();}catch(e){console.error('app.init:',e);}
+setTimeout(calRender, 100);
+
+document.querySelectorAll('#calendar-page .tab, #calendar-page .nav-item').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    var p=tab.dataset.page||tab.dataset.tab;
+    if(p) try{app.switchPage(p);}catch(e){}
+  });
+});
+window.alert=function(m){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:99999;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.4)';
+  b.textContent=m;b.onclick=function(){this.remove();};
+  document.body.appendChild(b);
+  setTimeout(function(){if(b.parentNode)b.remove();},4000);
+};
+window.confirm=function(m){return true;};
+
+// Auto-render on load
+setTimeout(function(){try{calRender();}catch(e){console.error("calRender:",e);}},200);
+
+// Receive Supabase data from parent
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.type) return;
+  if (e.data.type === 'APEX_PM_LOAD_DATA' && e.data.payload) {
+    var d = e.data.payload;
+    if (typeof app !== 'undefined' && app) {
+      if (d.issues) app.issues = d.issues;
+      if (d.properties) app.properties = d.properties;
+      if (d.calendarEvents) app.calendarEvents = d.calendarEvents;
+      if (d.kbEntries) app.kbEntries = d.kbEntries;
+      if (d.generatedLeases) app.generatedLeases = d.generatedLeases;
+      if (d.masterTemplate) app.masterTemplate = d.masterTemplate;
+      if (d.unitTemplates) app.unitTemplates = d.unitTemplates;
+      // Refresh current page
+      try { app.switchPage(app.currentPage); } catch(e2) {}
+      try { app.renderCurrentPage(); } catch(e3) {}
+    }
+  }
+});
+</script>
+
+</body>
+</html>&q

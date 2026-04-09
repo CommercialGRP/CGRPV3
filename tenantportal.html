@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+        :root {
+            --primary-blue: #1F6FD8;
+            --primary-green: #0EAD69;
+            --primary-yellow: #FFC107;
+            --primary-red: #DC2626;
+            --bg-light: #F9FAFB;
+            --bg-white: #FFFFFF;
+            --border-gray: #E5E7EB;
+            --text-dark: #111827;
+            --text-gray: #6B7280;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-dark); }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: var(--bg-white); border-right: 1px solid var(--border-gray); padding: 24px 0 0; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 0 24px 32px; border-bottom: 1px solid var(--border-gray); margin-bottom: 24px; }
+        .sidebar-title { font-size: 18px; font-weight: 700; color: var(--primary-blue); }
+        .nav-item { padding: 12px 24px; cursor: pointer; color: var(--text-gray); font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 12px; transition: all 0.2s; }
+        .nav-item:hover { background: var(--bg-light); color: var(--primary-blue); }
+        .nav-item.active { background: #EBF2FF; color: var(--primary-blue); border-right: 3px solid var(--primary-blue); padding-right: 21px; }
+        .nav-icon { width: 20px; height: 20px; }
+        .main { flex: 1; margin-left: 0; padding: 32px; overflow-y: auto; height: 100vh; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .page-title { font-size: 28px; font-weight: 700; margin-bottom: 24px; color: var(--text-dark); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+        .stat-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-sm); transition: all 0.2s; }
+        .stat-card:hover { box-shadow: var(--shadow-md); }
+        .stat-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--bg-light); border-radius: 8px; font-size: 20px; }
+        .stat-label { font-size: 12px; color: var(--text-gray); font-weight: 500; }
+        .stat-value { font-size: 24px; font-weight: 700; color: var(--text-dark); }
+        .tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border-gray); }
+        .tab { padding: 12px 16px; cursor: pointer; color: var(--text-gray); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .tab:hover { color: var(--text-dark); }
+        .tab.active { color: var(--primary-blue); border-bottom-color: var(--primary-blue); }
+        .btn { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-primary:hover { background: #1A5DBF; box-shadow: var(--shadow-md); }
+        .btn-secondary { background: var(--bg-light); color: var(--text-dark); border: 1px solid var(--border-gray); }
+        .btn-secondary:hover { background: #F3F4F6; }
+        .btn-danger { background: var(--primary-red); color: white; }
+        .btn-danger:hover { background: #B91C1C; }
+        .btn-success { background: var(--primary-green); color: white; }
+        .btn-success:hover { background: #0A9D5F; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .table-container { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: var(--bg-light); padding: 12px 16px; text-align: left; font-weight: 600; color: var(--text-gray); border-bottom: 1px solid var(--border-gray); }
+        td { padding: 12px 16px; border-bottom: 1px solid var(--border-gray); }
+        tr:hover { background: #F9FAFB; }
+        tr:last-child td { border-bottom: none; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; display: inline-block; }
+        .b-blue { background: #DBEAFE; color: #1E40AF; }
+        .b-green { background: #DCFCE7; color: #166534; }
+        .b-yellow { background: #FEF3C7; color: #A16207; }
+        .b-red { background: #FEE2E2; color: #991B1B; }
+        .b-gray { background: #F3F4F6; color: #6B7280; }
+        .b-orange { background: #FFEDD5; color: #92400E; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-white); border-radius: 8px; padding: 32px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); position: relative; }
+        .modal-header { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; cursor: pointer; font-size: 24px; color: var(--text-gray); }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-dark); font-size: 14px; }
+        input[type="text"], input[type="email"], input[type="date"], input[type="number"], input[type="tel"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border-gray); border-radius: 6px; font-family: inherit; font-size: 14px; transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(31,111,216,0.1); }
+        textarea { resize: vertical; min-height: 100px; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+        .search-box { flex: 1; max-width: 300px; }
+        .toolbar-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
+        .card-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin-bottom: 24px; }
+        .month-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-sm); }
+        .month-header { font-weight: 700; margin-bottom: 12px; text-align: center; font-size: 14px; }
+        .calendar-day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+        .day-header { text-align: center; font-weight: 600; color: var(--text-gray); padding: 6px 0; font-size: 11px; }
+        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-gray); border-radius: 4px; cursor: pointer; font-size: 13px; background: var(--bg-white); }
+        .calendar-day.empty { border: none; cursor: default; background: transparent; }
+        .calendar-day.has-event::after { content: ''; position: absolute; bottom: 2px; width: 4px; height: 4px; background: var(--primary-blue); border-radius: 50%; }
+        .property-group { margin-bottom: 32px; }
+        .property-group-header { font-size: 16px; font-weight: 700; padding: 12px 16px; background: var(--bg-light); border-radius: 6px; margin-bottom: 12px; }
+        .issues-by-property-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .property-issue-card { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-sm); }
+        .property-issue-card-title { font-weight: 700; margin-bottom: 12px; color: var(--text-dark); }
+        .issue-stat { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+        .issue-stat-label { color: var(--text-gray); }
+        .issue-stat-value { font-weight: 600; color: var(--text-dark); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .google-calendar-panel { background: var(--bg-white); border: 1px solid var(--border-gray); border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+        .google-calendar-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+        .google-calendar-info { background: #F0F7FF; border-left: 4px solid var(--primary-blue); padding: 12px 16px; border-radius: 4px; font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+        .form-group-inline { display: flex; gap: 12px; align-items: flex-end; }
+        .form-group-inline .form-group { flex: 1; margin-bottom: 0; }
+        .theme-toggle { padding: 12px 24px; cursor: pointer; color: var(--text-gray); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; transition: all 0.2s; border-top: 1px solid var(--border-gray); margin-top: auto; }
+        .theme-toggle:hover { background: var(--bg-light); color: var(--primary-blue); }
+        .theme-toggle-switch { width: 36px; height: 20px; background: var(--border-gray); border-radius: 10px; position: relative; transition: background 0.3s; }
+        .theme-toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: transform 0.3s; }
+        body.dark .theme-toggle-switch { background: var(--primary-blue); }
+        body.dark .theme-toggle-switch::after { transform: translateX(16px); }
+        body.dark { --bg-light: #111827; --bg-white: #1F2937; --border-gray: #374151; --text-dark: #F9FAFB; --text-gray: #9CA3AF; }
+        body.dark .nav-item.active { background: #1E3A5F; }
+        body.dark .nav-item:hover { background: #374151; }
+        body.dark tr:hover { background: #374151; }
+        body.dark .btn-secondary { background: #374151; color: #F9FAFB; border-color: #4B5563; }
+        body.dark .b-blue { background: #1E3A5F; color: #93C5FD; }
+        body.dark .b-green { background: #064E3B; color: #6EE7B7; }
+        body.dark .b-yellow { background: #78350F; color: #FCD34D; }
+        body.dark .b-red { background: #7F1D1D; color: #FCA5A5; }
+        body.dark .b-gray { background: #374151; color: #9CA3AF; }
+        body.dark .modal { background: rgba(0,0,0,0.7); }
+        body.dark .google-calendar-info { background: #1E3A5F; color: #93C5FD; }
+        body.dark input, body.dark select, body.dark textarea { background: #111827; color: #F9FAFB; border-color: #4B5563; }
+        .events-list-section { margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--border-gray); }
+        .event-popup { display: none; position: fixed; background: white; border: 1px solid var(--border-gray); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-lg); max-width: 320px; z-index: 2000; }
+        .event-popup.active { display: block; }
+        .event-type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; display: inline-block; }
+        .event-type-badge.lease { background: #DBEAFE; color: #1E40AF; }
+        .event-type-badge.increase { background: #DCFCE7; color: #166534; }
+        .event-type-badge.issue { background: #FEF3C7; color: #A16207; }
+    </style>
+<style>
+html, body { margin:0; padding:0; height:100vh; overflow:hidden; }
+#tpm-iframe-fullscreen { width:100%; height:100vh; border:none; display:block; }
+.pm-hidden-shell { display:none !important; }
+</style>
+</head>
+<body>
+<script>
+// Forward all messages from outer platform down to the TPM iframe
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.type) return;
+  var tpm = document.getElementById('tpm-iframe-fullscreen');
+  if (tpm && tpm.contentWindow) {
+    try { tpm.contentWindow.postMessage(e.data, '*'); } catch(ex) {}
+  }
+});
+// Also expose a _pmData store for TPM to read via getApp()
+window._pmData = null;
+window.addEventListener('message', function(e) {
+  if (e.data && e.data.type === 'APEX_PM_LOAD_DATA' && e.data.payload) {
+    window._pmData = e.data.payload;
+  }
+});
+</script>
+<iframe id="tpm-iframe-fullscreen" srcdoc="<!DOCTYPE html>
+<html lang=&quot;en&quot;>
+<head>
+<meta charset=&quot;UTF-8&quot;>
+<meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;>
+<title>Tenant Portal Manager — Apex CRE</title>
+<link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap&quot; rel=&quot;stylesheet&quot;>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy-2:#243060;--navy-light:#1F6FD8;--navy-pale:#EBF2FF;
+  --green:#1A7A4A;--green-light:#3DAA6B;
+  --bg:#F4F6FA;--bg-2:#FFFFFF;--bg-3:#EEF1F7;
+  --border:#D8E0EE;--border-2:#C5D0E6;
+  --text:#1A2540;--text-2:#4A5568;--text-3:#8899BB;
+  --red:#DC3545;--red-bg:rgba(220,53,69,0.08);--red-border:rgba(220,53,69,0.2);
+  --amber:#B45309;--amber-bg:rgba(180,83,9,0.08);--amber-border:rgba(180,83,9,0.2);
+  --r:10px;--r-sm:6px;--shadow:0 2px 12px rgba(30,58,95,0.08);--shadow-md:0 4px 24px rgba(30,58,95,0.12);
+}
+body{font-family:'Inter',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;height:100vh;overflow:hidden;}
+.tpm-shell{display:flex;height:100vh;overflow:hidden;}
+.tpm-sidebar{width:200px;flex-shrink:0;background:var(--navy);display:flex;flex-direction:column;overflow-y:auto;}
+.tpm-logo{padding:1rem;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:0.6rem;}
+.tpm-logo-icon{width:28px;height:28px;background:var(--navy-light);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;}
+.tpm-logo-text{font-size:0.78rem;font-weight:500;color:#fff;line-height:1.2;}
+.tpm-logo-sub{font-size:0.6rem;color:rgba(255,255,255,0.5);letter-spacing:0.1em;text-transform:uppercase;}
+.tpm-nav-section{padding:0.5rem 0 0.2rem;}
+.tpm-nav-label{font-size:0.58rem;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.35);padding:0.5rem 1rem 0.25rem;}
+.tpm-nav-item{display:flex;align-items:center;gap:0.55rem;padding:0.5rem 1rem;font-size:0.8rem;color:rgba(255,255,255,0.65);cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:'Inter',Arial,sans-serif;transition:all 0.15s;border-left:2px solid transparent;}
+.tpm-nav-item:hover{color:#fff;background:rgba(255,255,255,0.06);}
+.tpm-nav-item.active{color:#fff;background:rgba(255,255,255,0.1);border-left-color:#4A7BD4;}
+.tpm-nav-icon{font-size:0.9rem;width:16px;text-align:center;flex-shrink:0;}
+.tpm-badge{margin-left:auto;background:var(--red);color:#fff;font-size:0.58rem;font-weight:500;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+.tpm-main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.tpm-topbar{background:var(--bg-2);border-bottom:1px solid var(--border);padding:0.75rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:50;}
+.tpm-page-title{font-size:0.95rem;font-weight:500;color:var(--text);}
+.tpm-page-sub{font-size:0.72rem;color:var(--text-3);margin-top:1px;}
+.tpm-content{padding:1.25rem 1.5rem;flex:1;}
+.tpm-panel{display:none;}
+.tpm-panel.active{display:block;}
+.tpm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.25rem;}
+.tpm-stat{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;box-shadow:var(--shadow);}
+.tpm-stat-label{font-size:0.67rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.4rem;}
+.tpm-stat-val{font-size:1.5rem;font-weight:500;color:var(--text);line-height:1;}
+.tpm-stat-sub{font-size:0.7rem;color:var(--text-3);margin-top:0.3rem;}
+.tpm-stat.navy{border-top:3px solid var(--navy-light);}
+.tpm-stat.green{border-top:3px solid var(--green-light);}
+.tpm-stat.amber{border-top:3px solid var(--amber);}
+.tpm-stat.red{border-top:3px solid var(--red);}
+.tpm-card{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:1rem;}
+.tpm-card-header{padding:0.8rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;}
+.tpm-card-title{font-size:0.75rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-2);}
+.tpm-table{width:100%;border-collapse:collapse;font-size:0.81rem;}
+.tpm-table th{padding:0.6rem 0.9rem;text-align:left;font-size:0.66rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);background:var(--bg-3);border-bottom:1px solid var(--border);}
+.tpm-table td{padding:0.7rem 0.9rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+.tpm-table tr:last-child td{border-bottom:none;}
+.tpm-table tr:hover td{background:var(--bg);cursor:pointer;}
+.btn{display:inline-flex;align-items:center;gap:0.3rem;padding:0.45rem 0.9rem;border-radius:var(--r-sm);font-family:'Inter',Arial,sans-serif;font-size:0.78rem;font-weight:500;cursor:pointer;transition:all 0.15s;border:1px solid transparent;}
+.btn:active{transform:scale(0.97);}
+.btn-navy{background:var(--navy);color:#fff;border-color:var(--navy);}
+.btn-navy:hover{background:var(--navy-2);}
+.btn-green{background:var(--green-light);color:#fff;}
+.btn-green:hover{background:var(--green);}
+.btn-outline{background:#fff;border-color:var(--border-2);color:var(--text-2);}
+.btn-outline:hover{border-color:var(--navy-light);color:var(--navy);}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--text-3);}
+.btn-ghost:hover{background:var(--bg-3);color:var(--text);}
+.btn-danger{background:var(--red-bg);border-color:var(--red-border);color:var(--red);}
+.btn-danger:hover{background:var(--red);color:#fff;}
+.btn-sm{padding:0.28rem 0.6rem;font-size:0.72rem;}
+.badge{display:inline-flex;align-items:center;gap:0.2rem;padding:0.16rem 0.5rem;border-radius:20px;font-size:0.65rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;}
+.badge-open{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);}
+.badge-prog{background:rgba(74,123,212,0.1);color:var(--navy-light);border:1px solid rgba(74,123,212,0.25);}
+.badge-done{background:rgba(61,170,107,0.1);color:var(--green-light);border:1px solid rgba(61,170,107,0.2);}
+.badge-em{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
+.badge-paid{background:rgba(61,170,107,0.1);color:var(--green-light);border:1px solid rgba(61,170,107,0.2);}
+.badge-pend{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);}
+.badge-late{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
+.ff label{display:block;font-size:0.66rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.3rem;}
+.ff input,.ff select,.ff textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;transition:border-color 0.15s;}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:var(--navy-light);box-shadow:0 0 0 3px rgba(74,123,212,0.1);}
+.ff textarea{resize:vertical;min-height:72px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;}
+.tpm-modal-overlay{position:fixed;inset:0;background:rgba(30,58,95,0.5);z-index:1000;display:none;align-items:center;justify-content:center;padding:1.25rem;backdrop-filter:blur(3px);}
+.tpm-modal-overlay.show{display:flex;}
+.tpm-modal{background:var(--bg-2);border-radius:12px;width:100%;max-width:840px;box-shadow:var(--shadow-md);max-height:90vh;overflow-y:auto;}
+.tpm-modal-head{padding:1.1rem 1.35rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg-2);z-index:1;}
+.tpm-modal-head h3{font-size:0.95rem;font-weight:500;color:var(--text);}
+.tpm-modal-close{background:none;border:none;color:var(--text-3);font-size:1.1rem;cursor:pointer;line-height:1;}
+.tpm-modal-close:hover{color:var(--text);}
+.tpm-modal-body{padding:1.35rem;}
+.tpm-modal-footer{padding:0.9rem 1.35rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:0.6rem;}
+.tpm-toast{position:fixed;bottom:1.25rem;right:1.25rem;background:var(--text);color:#fff;border-radius:var(--r);padding:0.7rem 1.1rem;font-size:0.8rem;display:flex;align-items:center;gap:0.45rem;box-shadow:var(--shadow-md);z-index:2000;transform:translateY(120%);transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);max-width:320px;}
+.tpm-toast.show{transform:translateY(0);}
+/* Insights grid */
+.insights-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.alert-item{background:var(--bg);border-left:3px solid var(--red);border-radius:6px;padding:0.6rem 0.9rem;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.6rem;font-size:0.8rem;}
+.warn-item{background:var(--bg);border-left:3px solid var(--amber);border-radius:6px;padding:0.6rem 0.9rem;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.6rem;font-size:0.8rem;}
+/* Payment ledger */
+.pay-grid{display:grid;gap:2px;}
+.pay-cell{width:36px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;border:1px solid transparent;transition:all 0.1s;}
+.pay-cell:hover{transform:scale(1.15);}
+.pay-paid{background:#16a34a18;border-color:#16a34a44;}
+.pay-unpaid{background:#ef444418;border-color:#ef444444;}
+.pay-future{background:transparent;border-color:var(--border);color:var(--text-3);cursor:default;}
+.pay-current{background:#4A7BD418;border-color:#4A7BD444;}
+/* Increase badges */
+.inc-overdue{background:#7f1d1d;color:#fca5a5;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.inc-soon{background:#78350f;color:#fcd34d;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.inc-ok{background:rgba(61,170,107,0.15);color:var(--green-light);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+</style>
+</head>
+<body>
+<div class=&quot;tpm-shell&quot;>
+  <!-- SIDEBAR -->
+  <aside class=&quot;tpm-sidebar&quot;>
+    <div class=&quot;tpm-logo&quot;>
+      <div class=&quot;tpm-logo-icon&quot;>🏢</div>
+      <div><div class=&quot;tpm-logo-text&quot;>Tenant Portal</div><div class=&quot;tpm-logo-sub&quot;>CommercialGRP</div></div>
+    </div>
+    <div class=&quot;tpm-nav-section&quot;>
+      <div class=&quot;tpm-nav-label&quot;>Dashboard</div>
+      <button class=&quot;tpm-nav-item active&quot; data-panel=&quot;overview&quot; onclick=&quot;tpmNav('overview',this)&quot;><span class=&quot;tpm-nav-icon&quot;>📊</span>Overview</button>
+    </div>
+    <div class=&quot;tpm-nav-section&quot;>
+      <div class=&quot;tpm-nav-label&quot;>Issues</div>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;issues&quot; onclick=&quot;tpmNav('issues',this)&quot;><span class=&quot;tpm-nav-icon&quot;>🔧</span>Issues<span class=&quot;tpm-badge&quot; id=&quot;nav-issues-badge&quot; style=&quot;display:none&quot;>0</span></button>
+    </div>
+    <div class=&quot;tpm-nav-section&quot;>
+      <div class=&quot;tpm-nav-label&quot;>Portfolio</div>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;properties&quot; onclick=&quot;tpmNav('properties',this)&quot;><span class=&quot;tpm-nav-icon&quot;>🏢</span>Properties</button>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;tenants&quot; onclick=&quot;tpmNav('tenants',this)&quot;><span class=&quot;tpm-nav-icon&quot;>👥</span>Tenants<span class=&quot;tpm-badge&quot; id=&quot;nav-tenants-badge&quot; style=&quot;display:none;background:#ef4444&quot;>0</span></button>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;increases&quot; onclick=&quot;tpmNav('increases',this)&quot;><span class=&quot;tpm-nav-icon&quot;>📈</span>Rental Increases</button>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;payments&quot; onclick=&quot;tpmNav('payments',this)&quot;><span class=&quot;tpm-nav-icon&quot;>💳</span>Payments</button>
+    </div>
+    <div class=&quot;tpm-nav-section&quot;>
+      <div class=&quot;tpm-nav-label&quot;>Comms</div>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;broadcast&quot; onclick=&quot;tpmNav('broadcast',this)&quot;><span class=&quot;tpm-nav-icon&quot;>📣</span>Broadcast</button>
+      <button class=&quot;tpm-nav-item&quot; data-panel=&quot;feed&quot; onclick=&quot;tpmNav('feed',this)&quot;><span class=&quot;tpm-nav-icon&quot;>📋</span>Activity Feed</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class=&quot;tpm-main&quot;>
+    <div class=&quot;tpm-topbar&quot;>
+      <div><div class=&quot;tpm-page-title&quot; id=&quot;tpm-page-title&quot;>Overview</div><div class=&quot;tpm-page-sub&quot; id=&quot;tpm-page-sub&quot;>CommercialGRP Portfolio</div></div>
+      <div style=&quot;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;&quot;>
+        <span id=&quot;tpm-sync-status&quot; style=&quot;font-size:0.72rem;color:var(--text-3)&quot;>Loading…</span>
+        <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;syncAll()&quot;>⟳ Refresh</button>
+      </div>
+    </div>
+    <div class=&quot;tpm-content&quot;>
+
+      <!-- ── OVERVIEW (Insights moved here) ─────────────────────────── -->
+      <div class=&quot;tpm-panel active&quot; id=&quot;tpm-panel-overview&quot;>
+        <!-- ── PORTFOLIO FINANCIAL SUMMARY ───────────────────────── -->
+        <div class=&quot;tpm-stats&quot; style=&quot;grid-template-columns:repeat(2,1fr) repeat(3,1fr);gap:0.6rem;margin-bottom:0.75rem;&quot;>
+          <div class=&quot;tpm-stat navy&quot;><div class=&quot;tpm-stat-label&quot;>Properties</div><div class=&quot;tpm-stat-val&quot; id=&quot;ov-props&quot;>—</div></div>
+          <div class=&quot;tpm-stat green&quot;><div class=&quot;tpm-stat-label&quot;>Active Tenants</div><div class=&quot;tpm-stat-val&quot; id=&quot;ov-tenants&quot;>—</div></div>
+          <div class=&quot;tpm-stat amber&quot;><div class=&quot;tpm-stat-label&quot;>Monthly Income</div><div class=&quot;tpm-stat-val&quot; id=&quot;ov-revenue&quot;>—</div></div>
+          <div class=&quot;tpm-stat&quot; style=&quot;background:rgba(31,111,216,.08);border-color:rgba(31,111,216,.25)&quot;><div class=&quot;tpm-stat-label&quot;>Annual Income</div><div class=&quot;tpm-stat-val&quot; id=&quot;ov-annual&quot; style=&quot;color:var(--navy-light)&quot;>—</div></div>
+          <div class=&quot;tpm-stat red&quot;><div class=&quot;tpm-stat-label&quot;>Open Issues</div><div class=&quot;tpm-stat-val&quot; id=&quot;ov-issues&quot;>—</div><div class=&quot;tpm-stat-sub&quot; id=&quot;ov-em-issues&quot;></div></div>
+        </div>
+
+        <!-- Portfolio value + goal strip -->
+        <div class=&quot;tpm-card&quot; style=&quot;margin-bottom:0.75rem;padding:0.9rem 1.1rem;&quot;>
+          <div style=&quot;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;&quot;>
+            <div>
+              <div style=&quot;font-size:0.7rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.2rem;&quot;>Portfolio Valuation (Sum of Property Values)</div>
+              <div id=&quot;ov-portfolio-val&quot; style=&quot;font-size:1.8rem;font-weight:800;color:var(--navy-light);line-height:1;&quot;>—</div>
+              <div id=&quot;ov-portfolio-sub&quot; style=&quot;font-size:0.72rem;color:var(--text-3);margin-top:0.2rem;&quot;></div>
+            </div>
+            <div style=&quot;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap;&quot;>
+              <div style=&quot;text-align:right;&quot;>
+                <div style=&quot;font-size:0.68rem;color:var(--text-3);font-weight:600;letter-spacing:0.07em;text-transform:uppercase;&quot;>Portfolio Goal</div>
+                <div style=&quot;display:flex;align-items:center;gap:0.4rem;margin-top:0.2rem;&quot;>
+                  <span style=&quot;font-size:0.85rem;font-weight:600;color:var(--text-3)&quot;>$</span>
+                  <input type=&quot;number&quot; id=&quot;ov-goal-input&quot; placeholder=&quot;10000000&quot; min=&quot;0&quot; step=&quot;100000&quot;
+                    style=&quot;width:120px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.3rem 0.5rem;font-family:'Inter',Arial,sans-serif;font-size:0.85rem;font-weight:700;color:var(--navy-light);outline:none;text-align:right;&quot;
+                    oninput=&quot;savePortfolioGoal(this.value)&quot;>
+                  <span id=&quot;ov-goal-pct&quot; style=&quot;font-size:0.78rem;color:var(--green-light);font-weight:600;&quot;></span>
+                </div>
+              </div>
+              <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;tpmNav('properties',document.querySelector('[data-panel=\'properties\']'))&quot;>Edit Cap Rates →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-property value cards -->
+        <div id=&quot;ov-prop-values&quot; style=&quot;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0.6rem;margin-bottom:0.75rem;&quot;></div>
+
+        <!-- Portfolio chart — income + valuation toggle -->
+        <div class=&quot;tpm-card&quot; style=&quot;margin-bottom:0.75rem;&quot;>
+          <div class=&quot;tpm-card-header&quot;>
+            <div style=&quot;display:flex;gap:0;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;&quot;>
+              <button id=&quot;chart-tab-val&quot; onclick=&quot;setChartMode('valuation')&quot;
+                style=&quot;padding:0.25rem 0.7rem;font-size:0.73rem;font-weight:600;font-family:'Inter',sans-serif;border:none;cursor:pointer;background:var(--navy);color:#fff;&quot;>💰 Valuation</button>
+              <button id=&quot;chart-tab-inc&quot; onclick=&quot;setChartMode('income')&quot;
+                style=&quot;padding:0.25rem 0.7rem;font-size:0.73rem;font-weight:600;font-family:'Inter',sans-serif;border:none;cursor:pointer;background:var(--bg-2);color:var(--text-2);&quot;>📊 Income</button>
+            </div>
+            <div style=&quot;display:flex;gap:0.4rem;align-items:center;&quot;>
+              <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;clearPortfolioHistory()&quot;>🗑 Clear</button>
+            </div>
+          </div>
+          <canvas id=&quot;ov-value-chart&quot; style=&quot;width:100%;height:230px;display:block;&quot;></canvas>
+          <div id=&quot;ov-chart-hint&quot; style=&quot;font-size:0.67rem;color:var(--text-3);padding:0.25rem 0.5rem;&quot;>Auto-records weekly. Goal line in orange dashed.</div>
+        </div>
+        <div class=&quot;insights-grid&quot;>
+          <div class=&quot;tpm-card&quot;>
+            <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>🔴 Critical Alerts</span></div>
+            <div id=&quot;ov-critical&quot; style=&quot;padding:0.75rem 1rem;&quot;></div>
+          </div>
+          <div class=&quot;tpm-card&quot;>
+            <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>⚠️ Warnings</span></div>
+            <div id=&quot;ov-warnings&quot; style=&quot;padding:0.75rem 1rem;&quot;></div>
+          </div>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>Upcoming Lease Expirations</span><button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;tpmNav('leases',null)&quot;>View All →</button></div>
+          <table class=&quot;tpm-table&quot;><thead><tr><th>Tenant</th><th>Property</th><th>Unit</th><th>Lease Ends</th><th>Days Left</th></tr></thead><tbody id=&quot;ov-leases-tbody&quot;></tbody></table>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>Upcoming Rental Increases</span><button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;tpmNav('increases',null)&quot;>View All →</button></div>
+          <table class=&quot;tpm-table&quot;><thead><tr><th>Tenant</th><th>Property</th><th>Current Rent</th><th>New Rent</th><th>Increase Date</th><th>Status</th></tr></thead><tbody id=&quot;ov-increases-tbody&quot;></tbody></table>
+        </div>
+      <!-- ── ARCHIVED PROPERTIES SUMMARY ─────────────────────── -->
+      <div class=&quot;tpm-card&quot; id=&quot;ov-archived-section&quot; style=&quot;display:none;margin-top:1rem;&quot;>
+        <div class=&quot;tpm-card-header&quot;>
+          <span class=&quot;tpm-card-title&quot;>📦 Archived Properties</span>
+          <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;tpmNav('properties',document.querySelector('[data-panel=\'properties\']'))&quot;>View All →</button>
+        </div>
+        <table class=&quot;tpm-table&quot;><thead><tr><th>Property</th><th>Address</th><th>Archived</th><th>Tenants</th></tr></thead>
+        <tbody id=&quot;ov-archived-tbody&quot;></tbody></table>
+      </div>
+
+      </div>
+
+      <!-- ── ISSUES (matches PM Issues tab) ────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-issues&quot;>
+        <!-- Stats -->
+        <div class=&quot;tpm-stats&quot; style=&quot;margin-bottom:1rem;&quot;>
+          <div class=&quot;tpm-stat red&quot;><div class=&quot;tpm-stat-label&quot;>Open</div><div class=&quot;tpm-stat-val&quot; id=&quot;iss-open-count&quot;>—</div></div>
+          <div class=&quot;tpm-stat green&quot;><div class=&quot;tpm-stat-label&quot;>Resolved</div><div class=&quot;tpm-stat-val&quot; id=&quot;iss-solved-count&quot;>—</div></div>
+          <div class=&quot;tpm-stat amber&quot;><div class=&quot;tpm-stat-label&quot;>Rotting (7+ days)</div><div class=&quot;tpm-stat-val&quot; id=&quot;iss-rotting-count&quot;>—</div></div>
+          <div class=&quot;tpm-stat navy&quot;><div class=&quot;tpm-stat-label&quot;>Tenant Portal</div><div class=&quot;tpm-stat-val&quot; id=&quot;iss-portal-count&quot;>—</div></div>
+        </div>
+        <!-- Sub-tabs + filters -->
+        <div style=&quot;display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem;flex-wrap:wrap;&quot;>
+          <div style=&quot;display:flex;gap:0;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;&quot;>
+            <button class=&quot;iss-tab-btn active&quot; data-tab=&quot;open&quot; onclick=&quot;setIssTab('open',this)&quot; style=&quot;padding:0.35rem 0.85rem;font-size:0.75rem;font-family:'Inter',Arial,sans-serif;border:none;cursor:pointer;background:var(--navy);color:#fff;font-weight:500;&quot;>Open Issues</button>
+            <button class=&quot;iss-tab-btn&quot; data-tab=&quot;solved&quot; onclick=&quot;setIssTab('solved',this)&quot; style=&quot;padding:0.35rem 0.85rem;font-size:0.75rem;font-family:'Inter',Arial,sans-serif;border:none;cursor:pointer;background:var(--bg-2);color:var(--text-2);&quot;>Resolved</button>
+            <button class=&quot;iss-tab-btn&quot; data-tab=&quot;all&quot; onclick=&quot;setIssTab('all',this)&quot; style=&quot;padding:0.35rem 0.85rem;font-size:0.75rem;font-family:'Inter',Arial,sans-serif;border:none;cursor:pointer;background:var(--bg-2);color:var(--text-2);&quot;>All</button>
+          </div>
+          <input type=&quot;text&quot; id=&quot;iss-search&quot; placeholder=&quot;Search issues…&quot; oninput=&quot;renderIssues()&quot; style=&quot;flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.4rem 0.7rem;font-family:'Inter',Arial,sans-serif;font-size:0.8rem;color:var(--text);outline:none;&quot;>
+          <select id=&quot;issues-prop-filter&quot; onchange=&quot;renderIssues()&quot; style=&quot;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.4rem 0.7rem;font-family:'Inter',Arial,sans-serif;font-size:0.78rem;color:var(--text);outline:none;&quot;><option value=&quot;all&quot;>All Properties</option></select>
+          <button class=&quot;btn btn-navy btn-sm&quot; onclick=&quot;openAddIssueModal()&quot;>+ Add Issue</button>
+        </div>
+        <!-- Issues list -->
+        <div id=&quot;tpm-issues-list&quot;></div>
+      </div>
+
+      <!-- ── ADD ISSUE MODAL ──────────────────────────────────── -->
+      <!-- (modal defined below with other modals) -->
+
+<!-- ── PROPERTIES ─────────────────────────────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-properties&quot;>
+        <div style=&quot;display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;&quot;>
+          <div style=&quot;display:flex;gap:0.4rem;&quot;>
+            <button class=&quot;btn btn-outline btn-sm active-filter&quot; id=&quot;prop-filter-active&quot; onclick=&quot;setPropFilter('active',this)&quot;>Active</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; id=&quot;prop-filter-archived&quot; onclick=&quot;setPropFilter('archived',this)&quot;>📦 Archived</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; id=&quot;prop-filter-all&quot; onclick=&quot;setPropFilter('all',this)&quot;>All</button>
+          </div>
+          <button class=&quot;btn btn-navy&quot; onclick=&quot;openPropModal()&quot;>+ Add Property</button>
+        </div>
+        <div id=&quot;tpm-properties-list&quot;></div>
+      </div>
+
+      <!-- ── TENANTS ────────────────────────────────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-tenants&quot;>
+        <div style=&quot;display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;&quot;>
+          <div style=&quot;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;&quot;>
+            <select id=&quot;tenants-prop-filter&quot; onchange=&quot;renderTenants()&quot; style=&quot;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.4rem 0.7rem;font-family:'Inter',Arial,sans-serif;font-size:0.78rem;color:var(--text);outline:none;&quot;><option value=&quot;all&quot;>All Properties</option></select>
+            <div style=&quot;display:flex;gap:0;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;&quot;>
+              <button class=&quot;tenant-tab-btn active&quot; data-tab=&quot;active&quot; onclick=&quot;setTenantTab('active',this)&quot; style=&quot;padding:0.3rem 0.8rem;font-size:0.75rem;font-family:'Inter',Arial,sans-serif;border:none;cursor:pointer;background:var(--navy);color:#fff;font-weight:500;&quot;>Active</button>
+              <button class=&quot;tenant-tab-btn&quot; data-tab=&quot;vacancies&quot; onclick=&quot;setTenantTab('vacancies',this)&quot; style=&quot;padding:0.3rem 0.8rem;font-size:0.75rem;font-family:'Inter',Arial,sans-serif;border:none;cursor:pointer;background:var(--bg-2);color:var(--text-2);&quot;>🏠 Vacancies</button>
+            </div>
+          </div>
+          <button class=&quot;btn btn-navy&quot; onclick=&quot;openTenantModal()&quot;>+ Add Tenant</button>
+        </div>
+
+        <!-- Active tenants table -->
+        <div id=&quot;tenants-active-section&quot;>
+          <div class=&quot;tpm-card&quot; style=&quot;overflow-x:auto;&quot;>
+            <table class=&quot;tpm-table&quot; style=&quot;min-width:900px;&quot;>
+              <thead><tr>
+                <th>Tenant</th><th>Unit</th><th>Property</th><th>Rent/mo</th><th>Sqft</th><th>PSF</th>
+                <th>Lease Start</th><th>Lease End</th><th>Status</th><th>CAM/NNN</th><th>Lease</th><th></th>
+              </tr></thead>
+              <tbody id=&quot;tpm-tenants-tbody&quot;></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Vacancies table -->
+        <div id=&quot;tenants-vacancies-section&quot; style=&quot;display:none;&quot;>
+          <div class=&quot;tpm-card&quot; style=&quot;margin-bottom:0.75rem;&quot;>
+            <div class=&quot;tpm-card-header&quot;>
+              <span class=&quot;tpm-card-title&quot;>🏠 Vacant Units</span>
+              <button class=&quot;btn btn-navy btn-sm&quot; onclick=&quot;openVacancyModal()&quot;>+ Add Vacancy</button>
+            </div>
+            <table class=&quot;tpm-table&quot;><thead><tr><th>Property</th><th>Unit</th><th>Sqft</th><th>Price PSF</th><th>Est. Monthly</th><th>Days Vacant</th><th></th></tr></thead>
+            <tbody id=&quot;tenants-vac-tbody&quot;></tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- ── RENTAL INCREASES ───────────────────────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-increases&quot;>
+        <div class=&quot;tpm-stats&quot; style=&quot;grid-template-columns:repeat(3,1fr);&quot;>
+          <div class=&quot;tpm-stat red&quot;><div class=&quot;tpm-stat-label&quot;>Overdue</div><div class=&quot;tpm-stat-val&quot; id=&quot;ri-overdue-count&quot;>—</div></div>
+          <div class=&quot;tpm-stat amber&quot;><div class=&quot;tpm-stat-label&quot;>Due ≤ 90 days</div><div class=&quot;tpm-stat-val&quot; id=&quot;ri-upcoming-count&quot;>—</div></div>
+          <div class=&quot;tpm-stat green&quot;><div class=&quot;tpm-stat-label&quot;>Confirmed</div><div class=&quot;tpm-stat-val&quot; id=&quot;ri-confirmed-count&quot;>—</div></div>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>Upcoming &amp; Overdue Increases</span></div>
+          <table class=&quot;tpm-table&quot;><thead><tr><th>Tenant</th><th>Property</th><th>Unit</th><th>Current Rent</th><th>New Rent</th><th>Increase Date</th><th>Status</th></tr></thead><tbody id=&quot;ri-upcoming-tbody&quot;></tbody></table>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>All Scheduled Increases</span></div>
+          <table class=&quot;tpm-table&quot;><thead><tr><th>Tenant</th><th>Property</th><th>Current</th><th>New Rent</th><th>Date</th><th>Status</th></tr></thead><tbody id=&quot;ri-all-tbody&quot;></tbody></table>
+        </div>
+      </div>
+
+      <!-- ── PAYMENTS (tenant payment history ledger) ───────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-payments&quot;>
+        <div class=&quot;tpm-stats&quot; style=&quot;grid-template-columns:repeat(3,1fr);margin-bottom:1rem;&quot;>
+          <div class=&quot;tpm-stat green&quot;><div class=&quot;tpm-stat-label&quot;>Collected This Month</div><div class=&quot;tpm-stat-val&quot; id=&quot;pay-collected&quot;>—</div></div>
+          <div class=&quot;tpm-stat red&quot;><div class=&quot;tpm-stat-label&quot;>Outstanding</div><div class=&quot;tpm-stat-val&quot; id=&quot;pay-outstanding&quot;>—</div></div>
+          <div class=&quot;tpm-stat navy&quot;><div class=&quot;tpm-stat-label&quot;>Total Monthly</div><div class=&quot;tpm-stat-val&quot; id=&quot;pay-total&quot;>—</div></div>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;>
+            <span class=&quot;tpm-card-title&quot;>Payment Ledger — Click a Tenant to View History</span>
+            <div style=&quot;display:flex;gap:0.5rem;&quot;>
+              <button class=&quot;btn btn-green btn-sm&quot; onclick=&quot;markAllPaidNow()&quot;>✅ Mark All Paid This Month</button>
+              <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;exportPayCSV()&quot;>Export CSV</button>
+            </div>
+          </div>
+          <div style=&quot;overflow-x:auto;&quot;>
+            <table class=&quot;tpm-table&quot; id=&quot;pay-ledger-table&quot;>
+              <thead id=&quot;pay-ledger-head&quot;></thead>
+              <tbody id=&quot;pay-ledger-tbody&quot;></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- ── BROADCAST ──────────────────────────────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-broadcast&quot;>
+        <div style=&quot;display:flex;gap:0.6rem;margin-bottom:1rem;&quot;>
+          <button class=&quot;btn btn-outline btn-sm active-filter&quot; onclick=&quot;selectCh('email',this)&quot;>✉️ Email</button>
+          <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;selectCh('sms',this)&quot;>💬 SMS</button>
+        </div>
+        <div class=&quot;tpm-card&quot; style=&quot;margin-bottom:1rem;&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot;>Recipients</span></div>
+          <div style=&quot;padding:0.9rem 1.1rem;&quot;>
+            <div style=&quot;display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;&quot;>
+              <button class=&quot;btn btn-outline btn-sm active-filter&quot; onclick=&quot;selectRecip('all',this)&quot;>All Tenants</button>
+              <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;selectRecip('property',this)&quot;>By Property</button>
+            </div>
+            <div id=&quot;bc-prop-wrap&quot; style=&quot;display:none;margin-bottom:0.5rem;&quot;><select id=&quot;bc-prop-select&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.5rem 0.75rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;&quot;></select></div>
+            <div style=&quot;font-size:0.71rem;color:var(--text-3);&quot; id=&quot;bc-recip-count&quot;>Sending to: all tenants</div>
+          </div>
+        </div>
+        <div class=&quot;tpm-card&quot;>
+          <div class=&quot;tpm-card-header&quot;><span class=&quot;tpm-card-title&quot; id=&quot;bc-compose-title&quot;>Compose Email</span></div>
+          <div style=&quot;padding:0.9rem 1.1rem;display:flex;flex-direction:column;gap:0.75rem;&quot;>
+            <div class=&quot;ff&quot; id=&quot;bc-subject-wrap&quot;><label>Subject</label><input type=&quot;text&quot; id=&quot;bc-subject&quot; placeholder=&quot;Message subject…&quot;></div>
+            <div class=&quot;ff&quot;><label>Message</label><textarea id=&quot;bc-body&quot; rows=&quot;5&quot; placeholder=&quot;Type your message…&quot;></textarea></div>
+            <div><button class=&quot;btn btn-navy&quot; onclick=&quot;sendBc()&quot;>Send Now</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ACTIVITY FEED ─────────────────────────────────────── -->
+      <div class=&quot;tpm-panel&quot; id=&quot;tpm-panel-feed&quot;>
+        <div style=&quot;display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;&quot;>
+          <div style=&quot;display:flex;gap:0.4rem;flex-wrap:wrap;&quot; id=&quot;feed-filter-btns&quot;>
+            <button class=&quot;btn btn-outline btn-sm active-filter&quot; onclick=&quot;filterFeed('all',this)&quot;>All</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;filterFeed('issue',this)&quot;>🔧 Issues</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;filterFeed('payment',this)&quot;>💳 Payments</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;filterFeed('tenant',this)&quot;>👥 Tenants</button>
+            <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;filterFeed('lease',this)&quot;>📄 Leases</button>
+          </div>
+          <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;renderFeed()&quot;>⟳ Refresh</button>
+        </div>
+        <div id=&quot;tpm-feed-list&quot;></div>
+      </div>
+
+    </div><!-- end tpm-content -->
+  </div><!-- end tpm-main -->
+</div><!-- end tpm-shell -->
+
+<!-- MODALS -->
+
+<!-- Property Delete Confirm Modal -->
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-delete-confirm&quot; onclick=&quot;if(event.target===this)closeModal('modal-delete-confirm')&quot;>
+  <div class=&quot;tpm-modal&quot; style=&quot;max-width:440px;&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3 id=&quot;del-confirm-title&quot;>Delete Property</h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-delete-confirm')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <p id=&quot;del-confirm-msg&quot; style=&quot;font-size:0.85rem;color:var(--text-2);margin-bottom:1.1rem;line-height:1.6;&quot;></p>
+      <div style=&quot;display:flex;flex-direction:column;gap:0.4rem;&quot;>
+        <label style=&quot;font-size:0.78rem;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;&quot;>Type DELETE to confirm</label>
+        <input type=&quot;text&quot; id=&quot;del-confirm-input&quot; placeholder=&quot;DELETE&quot; autocomplete=&quot;off&quot;
+          style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.9rem;font-weight:700;color:#ef4444;letter-spacing:0.1em;outline:none;&quot;
+          oninput=&quot;var btn=document.getElementById('del-confirm-btn');btn.style.opacity=this.value==='DELETE'?'1':'0.5';&quot;>
+      </div>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;>
+      <button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-delete-confirm')&quot;>Cancel</button>
+      <button class=&quot;btn btn-danger&quot; id=&quot;del-confirm-btn&quot; onclick=&quot;if(document.getElementById('del-confirm-input').value==='DELETE'){_execDeleteProp();}else{document.getElementById('del-confirm-input').style.border='2px solid #ef4444';setTimeout(function(){document.getElementById('del-confirm-input').style.border='';},1000);}&quot;>🗑 Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-property&quot;>
+  <div class=&quot;tpm-modal&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3 id=&quot;prop-modal-h&quot;>Add Property</h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-property')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <div class=&quot;form-grid&quot;>
+        <div class=&quot;ff&quot;><label>Property Name *</label><input type=&quot;text&quot; id=&quot;pm-name&quot;></div>
+        <div class=&quot;ff&quot;><label>Address</label><input type=&quot;text&quot; id=&quot;pm-addr&quot;></div>
+        <div class=&quot;ff&quot;><label>Manager Phone</label><input type=&quot;text&quot; id=&quot;pm-phone&quot;></div>
+        <div class=&quot;ff&quot;><label>Manager Email</label><input type=&quot;text&quot; id=&quot;pm-email&quot;></div>
+      </div>
+      <input type=&quot;hidden&quot; id=&quot;pm-editing-id&quot;>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;><button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-property')&quot;>Cancel</button><button class=&quot;btn btn-navy&quot; onclick=&quot;saveProp()&quot;>Save</button></div>
+  </div>
+</div>
+
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-tenant&quot;>
+  <div class=&quot;tpm-modal&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3 id=&quot;tenant-modal-h&quot;>Add Tenant</h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-tenant')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <div class=&quot;form-grid&quot;>
+        <div class=&quot;ff&quot;><label>Business Name *</label><input type=&quot;text&quot; id=&quot;tm-name&quot;></div>
+        <div class=&quot;ff&quot;><label>Contact Name</label><input type=&quot;text&quot; id=&quot;tm-contact&quot;></div>
+        <div class=&quot;ff&quot;><label>Property *</label><select id=&quot;tm-prop&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;&quot;></select></div>
+        <div class=&quot;ff&quot;><label>Unit/Suite</label><input type=&quot;text&quot; id=&quot;tm-unit&quot;></div>
+        <div class=&quot;ff&quot;><label>Monthly Rent ($)</label><input type=&quot;number&quot; id=&quot;tm-rent&quot;></div>
+        <div class=&quot;ff&quot;><label>Sqft</label><input type=&quot;number&quot; id=&quot;tm-sqft&quot;></div>
+        <div class=&quot;ff&quot;><label>Lease Start</label><input type=&quot;date&quot; id=&quot;tm-ls&quot;></div>
+        <div class=&quot;ff&quot;><label>Lease End</label><input type=&quot;date&quot; id=&quot;tm-le&quot;></div>
+        <div class=&quot;ff&quot;><label>Email</label><input type=&quot;text&quot; id=&quot;tm-email&quot;></div>
+        <div class=&quot;ff&quot;><label>Phone</label><input type=&quot;text&quot; id=&quot;tm-phone&quot;></div>
+      </div>
+      <input type=&quot;hidden&quot; id=&quot;tm-editing-id&quot;>
+    </div>
+    <div style=&quot;padding:0.75rem 1.35rem;border-top:1px solid var(--border);background:var(--bg-3);display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;&quot;>
+      <label style=&quot;display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.82rem;color:var(--text-2);&quot;>
+        <div style=&quot;position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;&quot;>
+          <input type=&quot;checkbox&quot; id=&quot;tm-send-invite&quot; style=&quot;opacity:0;width:0;height:0;position:absolute;&quot;>
+          <span id=&quot;tm-toggle-track&quot; onclick=&quot;toggleInviteSwitch()&quot; style=&quot;position:absolute;cursor:pointer;inset:0;background:var(--border-2);border-radius:22px;transition:0.2s;&quot;></span>
+          <span id=&quot;tm-toggle-knob&quot; style=&quot;position:absolute;content:'';height:16px;width:16px;left:3px;bottom:3px;background:white;border-radius:50%;transition:0.2s;pointer-events:none;&quot;></span>
+        </div>
+        <span>📧 Email portal invite to tenant</span>
+      </label>
+      <div id=&quot;tm-invite-preview&quot; style=&quot;display:none;flex:1;font-size:0.73rem;color:var(--text-3);font-style:italic;&quot;>Tenant will receive login link at their email address</div>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;><button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-tenant')&quot;>Cancel</button><button class=&quot;btn btn-navy&quot; onclick=&quot;saveTenant()&quot; id=&quot;tm-save-btn&quot;>Add Tenant</button></div>
+  </div>
+</div>
+
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-vacancy&quot;>
+  <div class=&quot;tpm-modal&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3>Add Vacancy</h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-vacancy')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <div class=&quot;form-grid&quot;>
+        <div class=&quot;ff&quot;><label>Property *</label><select id=&quot;vac-prop&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;&quot;></select></div>
+        <div class=&quot;ff&quot;><label>Unit/Suite *</label><input type=&quot;text&quot; id=&quot;vac-unit&quot;></div>
+        <div class=&quot;ff&quot;><label>Sqft</label><input type=&quot;number&quot; id=&quot;vac-sqft&quot;></div>
+        <div class=&quot;ff&quot;><label>Price PSF ($/sqft)</label><input type=&quot;number&quot; id=&quot;vac-psf&quot; step=&quot;0.01&quot;></div>
+        <div class=&quot;ff&quot;><label>Days Vacant</label><input type=&quot;number&quot; id=&quot;vac-days&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;><button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-vacancy')&quot;>Cancel</button><button class=&quot;btn btn-navy&quot; onclick=&quot;saveVacancy()&quot;>Add Vacancy</button></div>
+  </div>
+</div>
+
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-payment&quot;>
+  <div class=&quot;tpm-modal&quot; style=&quot;max-width:700px;&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3 id=&quot;pay-modal-title&quot;>Payment History</h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-payment')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <div id=&quot;pay-modal-stats&quot; style=&quot;display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1rem;&quot;></div>
+      <div style=&quot;margin-bottom:0.5rem;font-size:0.72rem;color:var(--text-3);&quot;>Click any month to record or update payment status</div>
+      <div id=&quot;pay-modal-grid&quot; style=&quot;overflow-x:auto;&quot;></div>
+      <div id=&quot;pay-record-form&quot; style=&quot;margin-top:1rem;padding:1rem;background:var(--bg-3);border-radius:8px;display:none;&quot;>
+        <div style=&quot;font-size:0.8rem;font-weight:600;margin-bottom:0.75rem;&quot; id=&quot;pay-record-label&quot;>Record Payment</div>
+        <div class=&quot;form-grid&quot;>
+          <div class=&quot;ff&quot;><label>Status</label><select id=&quot;pay-status-sel&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.5rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;&quot;><option value=&quot;paid&quot;>✅ Paid</option><option value=&quot;partial&quot;>⚠️ Partial</option><option value=&quot;late&quot;>🔴 Late</option><option value=&quot;waived&quot;>🟡 Waived</option></select></div>
+          <div class=&quot;ff&quot;><label>Amount ($)</label><input type=&quot;number&quot; id=&quot;pay-amount-inp&quot;></div>
+          <div class=&quot;ff&quot;><label>Date Received</label><input type=&quot;date&quot; id=&quot;pay-date-inp&quot;></div>
+          <div class=&quot;ff&quot;><label>Note (optional)</label><input type=&quot;text&quot; id=&quot;pay-note-inp&quot; placeholder=&quot;Check #, ACH, etc.&quot;></div>
+        </div>
+        <div style=&quot;display:flex;gap:0.5rem;&quot;>
+          <button class=&quot;btn btn-navy btn-sm&quot; onclick=&quot;savePaymentRecord()&quot;>Save Payment</button>
+          <button class=&quot;btn btn-ghost btn-sm&quot; onclick=&quot;document.getElementById('pay-record-form').style.display='none'&quot;>Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-issue-detail&quot;>
+  <div class=&quot;tpm-modal&quot; style=&quot;max-width:680px;max-height:90vh;&quot;>
+    <div class=&quot;tpm-modal-head&quot;>
+      <h3 id=&quot;issue-detail-title&quot;>Issue Detail</h3>
+      <button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-issue-detail')&quot;>✕</button>
+    </div>
+    <div class=&quot;tpm-modal-body&quot; style=&quot;overflow-y:auto;max-height:calc(90vh - 130px);&quot;>
+      <!-- Issue meta info -->
+      <div id=&quot;issue-detail-meta&quot; style=&quot;margin-bottom:1rem;&quot;></div>
+      <!-- Add update / note -->
+      <div style=&quot;background:var(--bg-3);border-radius:var(--r-sm);padding:0.85rem 1rem;margin-bottom:1rem;&quot;>
+        <div style=&quot;font-size:0.75rem;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.5rem;&quot;>Add Update / Note</div>
+        <textarea id=&quot;issue-update-text&quot; rows=&quot;3&quot; placeholder=&quot;Describe what was done, next steps, or any update...&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.5rem 0.75rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;resize:vertical;&quot;></textarea>
+        <div style=&quot;display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;&quot;>
+          <button class=&quot;btn btn-navy btn-sm&quot; onclick=&quot;addIssueUpdate()&quot;>💬 Add Note</button>
+          <button class=&quot;btn btn-green btn-sm&quot; id=&quot;issue-resolve-btn&quot; onclick=&quot;resolveIssue()&quot;>✓ Mark Resolved</button>
+          <button class=&quot;btn btn-outline btn-sm&quot; id=&quot;issue-reopen-btn&quot; onclick=&quot;reopenIssue()&quot; style=&quot;display:none;&quot;>↩ Reopen</button>
+        </div>
+      </div>
+      <!-- Activity log -->
+      <div style=&quot;font-size:0.75rem;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.5rem;&quot;>📋 Activity Log</div>
+      <div id=&quot;issue-activity-log&quot; style=&quot;display:flex;flex-direction:column;gap:0.35rem;&quot;></div>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;>
+      <button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;closeModal('modal-issue-detail')&quot;>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEASE UPLOAD MODAL -->
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-lease-upload&quot;>
+  <div class=&quot;tpm-modal&quot; style=&quot;max-width:560px;&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3>📎 Add Lease for <span id=&quot;lease-upload-tenant-name&quot;></span></h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-lease-upload')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot;>
+      <p style=&quot;font-size:0.82rem;color:var(--text-2);margin-bottom:1rem;&quot;>Upload the lease PDF and Claude will parse key dates, rent, escalations, and tenant responsibilities automatically.</p>
+      <div class=&quot;ff&quot; style=&quot;margin-bottom:1rem;&quot;><label>Lease Document (PDF)</label>
+        <input type=&quot;file&quot; id=&quot;lease-file-input&quot; accept=&quot;.pdf,.doc,.docx,.txt&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);&quot;>
+      </div>
+      <div class=&quot;ff&quot; style=&quot;margin-bottom:1rem;&quot;><label>Or paste Lease URL / Google Drive link</label>
+        <input type=&quot;text&quot; id=&quot;lease-url-input&quot; placeholder=&quot;https://drive.google.com/...&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;&quot;>
+      </div>
+      <div class=&quot;ff&quot;><label>Or paste Lease Text directly</label>
+        <textarea id=&quot;lease-text-input&quot; rows=&quot;6&quot; placeholder=&quot;Paste lease text here for AI parsing...&quot; style=&quot;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:0.55rem 0.8rem;font-family:'Inter',Arial,sans-serif;font-size:0.82rem;color:var(--text);outline:none;resize:vertical;&quot;></textarea>
+      </div>
+      <div id=&quot;lease-parse-status&quot; style=&quot;display:none;margin-top:0.75rem;padding:0.6rem 0.9rem;background:var(--bg-3);border-radius:var(--r-sm);font-size:0.8rem;color:var(--text-2);&quot;>⏳ Parsing lease with AI…</div>
+    </div>
+    <div class=&quot;tpm-modal-footer&quot;>
+      <button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-lease-upload')&quot;>Cancel</button>
+      <button class=&quot;btn btn-navy&quot; onclick=&quot;parseLease()&quot;>🤖 Parse with AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEASE SYNOPSIS MODAL -->
+<div class=&quot;tpm-modal-overlay&quot; id=&quot;modal-lease-synopsis&quot;>
+  <div class=&quot;tpm-modal&quot; style=&quot;max-width:780px;max-height:90vh;&quot;>
+    <div class=&quot;tpm-modal-head&quot;><h3>📋 Lease Synopsis — <span id=&quot;synopsis-tenant-name&quot;></span></h3><button class=&quot;tpm-modal-close&quot; onclick=&quot;closeModal('modal-lease-synopsis')&quot;>✕</button></div>
+    <div class=&quot;tpm-modal-body&quot; id=&quot;synopsis-body&quot; style=&quot;max-height:calc(90vh - 120px);overflow-y:auto;&quot;></div>
+    <div class=&quot;tpm-modal-footer&quot;>
+      <button class=&quot;btn btn-outline&quot; onclick=&quot;closeModal('modal-lease-synopsis')&quot;>Close</button>
+      <button class=&quot;btn btn-outline&quot; onclick=&quot;openLeaseUpload(_synopsisTenantId, _synopsisPropId)&quot; style=&quot;border-color:rgba(180,83,9,0.3);color:var(--amber)&quot;>📎 Re-upload Lease</button>
+    </div>
+  </div>
+</div>
+
+<div class=&quot;tpm-toast&quot; id=&quot;tpm-toast&quot;><span id=&quot;tpm-toast-icon&quot;>✅</span><span id=&quot;tpm-toast-msg&quot;>Done</span></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// APEX TENANT PORTAL MANAGER - Complete Rewrite
+// Master data source: syncs FROM parent PM app
+// All mutations write back to parent PM app
+// ═══════════════════════════════════════════════════════
+
+// ── STATE ──────────────────────────────────────────────
+var _issueFilter = 'all';
+var _bcChannel = 'email';
+var _bcRecip = 'all';
+var _editingPropId = null;
+var _editingTenantId = null;
+var _payTenantId = null;
+var _payMonthSel = null; // {year, month} currently selected in modal
+
+// ── DATA ACCESS (always reads from parent PM) ───────────
+// Shared PM data store (populated via message from outer platform)
+var _pmStore = { properties: [], issues: [], calendarEvents: [], generatedLeases: [] };
+
+// Receive PM data from outer platform (forwarded by PM iframe shell)
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.type) return;
+  if (e.data.type === 'APEX_PM_LOAD_DATA' &amp;&amp; e.data.payload) {
+    var d = e.data.payload;
+    if (d.properties) _pmStore.properties = d.properties;
+    if (d.issues)     _pmStore.issues     = d.issues;
+    if (d.calendarEvents) _pmStore.calendarEvents = d.calendarEvents;
+    if (d.generatedLeases) _pmStore.generatedLeases = d.generatedLeases;
+    syncAll();
+  }
+  if (e.data.type === 'APEX_PM_UPDATE' &amp;&amp; e.data.properties) {
+    _pmStore.properties = e.data.properties;
+    if (e.data.issues) _pmStore.issues = e.data.issues;
+    syncAll();
+  }
+});
+
+function getApp() {
+  return {
+    properties: _pmStore.properties,
+    issues:     _pmStore.issues,
+    calendarEvents: _pmStore.calendarEvents,
+    generatedLeases: _pmStore.generatedLeases,
+    saveLocalStorage: function() {
+      var msg = { type: 'APEX_PM_SAVE', payload: { properties: _pmStore.properties, issues: _pmStore.issues } };
+      try { window.parent.postMessage(msg, '*'); } catch(ex) {}
+      try { if (window.parent.parent) window.parent.parent.postMessage(msg, '*'); } catch(ex) {}
+    }
+  };
+}
+
+function getProperties() {
+  var app = getApp();
+  return (app &amp;&amp; app.properties) || [];
+}
+
+function getIssues() {
+  var app = getApp();
+  return (app &amp;&amp; app.issues) || [];
+}
+
+function getAllTenants(includeArchived) {
+  var tenants = [];
+  getProperties().forEach(function(p) {
+    if (!includeArchived &amp;&amp; p.archived) return;
+    (p.tenants || []).forEach(function(t) {
+      if (!t.isVacant) tenants.push(Object.assign({}, t, { propName: p.name, propId: p.id, propArchived: !!p.archived }));
+    });
+  });
+  return tenants;
+}
+
+function getAllVacancies() {
+  var vacants = [];
+  getProperties().forEach(function(p) {
+    if (p.archived) return;
+    (p.tenants || []).forEach(function(t) {
+      if (t.isVacant) vacants.push(Object.assign({}, t, { propName: p.name, propId: p.id }));
+    });
+  });
+  return vacants;
+}
+
+function saveToParent() {
+  var app = getApp();
+  if (app &amp;&amp; app.saveLocalStorage) {
+    app.saveLocalStorage();
+    apexBroadcast('APEX_PM_UPDATE', { issues: app.issues, properties: app.properties });
+  }
+}
+
+function apexBroadcast(type, payload) {
+  var msg = Object.assign({ type: type }, payload || {});
+  // Send to PM iframe (direct parent) AND outer platform (grandparent)
+  try { window.parent.postMessage(msg, '*'); } catch(e) {}
+  try { if (window.parent !== window.parent.parent) window.parent.parent.postMessage(msg, '*'); } catch(e) {}
+}
+
+// ── NAV ────────────────────────────────────────────────
+var _titleMap = {
+  overview:'Overview', issues:'Maintenance Issues', properties:'Properties',
+  tenants:'Tenants', increases:'Rental Increases',
+  payments:'Payment Ledger', broadcast:'Broadcast', feed:'Activity Feed'
+};
+
+function tpmNav(panel, btn) {
+  document.querySelectorAll('.tpm-panel').forEach(function(p){ p.classList.remove('active'); });
+  var el = document.getElementById('tpm-panel-' + panel);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.tpm-nav-item').forEach(function(n){ n.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  var titleEl = document.getElementById('tpm-page-title');
+  if (titleEl) titleEl.textContent = _titleMap[panel] || panel;
+  renderPanel(panel);
+}
+
+function renderPanel(panel) {
+  var fns = {
+    overview: renderOverview, issues: renderIssues, properties: renderProperties,
+    tenants: function(){ setTenantTab(_tenantTab, document.querySelector('[data-tab=&quot;'+_tenantTab+'&quot;]')); renderTenants(); }, increases: renderIncreases,
+    payments: renderPayments, broadcast: populateBroadcast, feed: renderFeed
+  };
+  if (fns[panel]) fns[panel]();
+}
+
+// ── SYNC FROM PARENT ────────────────────────────────────
+function syncAll() {
+  populateAllFilters();
+  renderOverview();
+  renderIssues();
+  renderTenants();
+  updateIssuesBadge();
+  var statusEl = document.getElementById('tpm-sync-status');
+  if (statusEl) {
+    var app = getApp();
+    statusEl.textContent = app ? '✅ Synced with PM' : '⚠️ Demo mode';
+    statusEl.style.color = app ? 'var(--green-light)' : 'var(--amber)';
+  }
+}
+
+// ── OVERVIEW (Insights) ────────────────────────────────
+function renderOverview() {
+  var allProps = getProperties();
+  var props = allProps.filter(function(p){ return !p.archived; });
+  var archivedCount = allProps.length - props.length;
+  var tenants = getAllTenants();
+  var issues = getIssues();
+  var openIssues = issues.filter(function(i){ return i.status === 'open'; });
+  var emIssues = openIssues.filter(function(i){ return i.healthSafety; });
+  var revenue = tenants.reduce(function(s,t){ return s + (t.rent||0); }, 0);
+
+  setText('ov-props', props.length + (archivedCount > 0 ? ' (+' + archivedCount + ' archived)' : '') || '—');
+  setText('ov-tenants', tenants.length || '—');
+  setText('ov-revenue', tenants.length ? '$' + revenue.toLocaleString() : '—');
+  renderPortfolioOverview();
+  setText('ov-issues', openIssues.length);
+  setText('ov-em-issues', emIssues.length ? emIssues.length + ' emergency' : openIssues.length ? 'All standard' : 'None');
+  updateIssuesBadge();
+  updateTenantsBadge();
+
+  // ── Archived properties summary ────────────────────────────────
+  var archivedSection = document.getElementById('ov-archived-section');
+  var archivedTbody = document.getElementById('ov-archived-tbody');
+  var archivedProps = allProps.filter(function(p){ return p.archived; });
+  if (archivedSection) archivedSection.style.display = archivedProps.length ? '' : 'none';
+  if (archivedTbody) {
+    archivedTbody.innerHTML = archivedProps.length ? archivedProps.map(function(p) {
+      var tc = (p.tenants||[]).filter(function(t){ return !t.isVacant; }).length;
+      return '<tr><td style=&quot;font-weight:600&quot;>📦 '+esc(p.name)+'</td>'
+        +'<td style=&quot;font-size:0.78rem;color:var(--text-3)&quot;>'+esc(p.address||'—')+'</td>'
+        +'<td style=&quot;font-size:0.78rem&quot;>'+esc(p.archivedDate||'—')+'</td>'
+        +'<td>'+tc+'</td></tr>';
+    }).join('') : '<tr><td colspan=&quot;4&quot; style=&quot;text-align:center;color:var(--text-3);padding:1rem&quot;>No archived properties</td></tr>';
+  }
+
+  // Critical alerts (overdue increases, overdue issues)
+  var critical = document.getElementById('ov-critical');
+  var warnings = document.getElementById('ov-warnings');
+  if (!critical || !warnings) return;
+  var critArr = [], warnArr = [];
+  var today = new Date();
+  var todayStr = today.toISOString().slice(0,10);
+
+  issues.forEach(function(issue) {
+    if (issue.status === 'open') {
+      var daysIdle = issue.lastActivity ? Math.floor((today - new Date(issue.lastActivity)) / 86400000) : 999;
+      if (daysIdle >= 14) critArr.push({ icon:'🔴', text: issue.name + ' — rotting ' + daysIdle + ' days without update (' + (issue.business||'') + ')' });
+      else if (daysIdle >= 7) warnArr.push({ icon:'⚠️', text: issue.name + ' — ' + (issue.business||'') + ' (' + daysIdle + ' days idle)' });
+    }
+  });
+
+  props.forEach(function(p) {
+    (p.tenants||[]).forEach(function(t) {
+      if (t.isVacant) return;
+      // No lease — critical (shown in red Alerts section + badge on Tenants nav)
+      var tHasLease = !!(t.leaseLink || t.leaseParsed);
+      if (!tHasLease) {
+        critArr.push({ icon:'📎', text: (t.business||'Unknown tenant') + ' — no lease uploaded (' + p.name + ')' });
+      }
+      if (t.increases) {
+        t.increases.forEach(function(inc) {
+          if (!inc.date) return;
+          var days = Math.floor((new Date(inc.date) - today) / 86400000);
+          if (days < 0 &amp;&amp; !inc.confirmed) critArr.push({ icon:'💰', text:'OVERDUE: ' + t.business + ' increase was ' + Math.abs(days) + ' days ago ($' + inc.current + '→$' + inc.future + ')' });
+          else if (days <= 90 &amp;&amp; !inc.confirmed) warnArr.push({ icon:'📈', text: t.business + ' increase in ' + days + ' days ($' + inc.current + '→$' + inc.future + ')' });
+        });
+      }
+      if (t.end) {
+        var daysLeft = Math.floor((new Date(t.end) - today) / 86400000);
+        if (daysLeft >= 0 &amp;&amp; daysLeft <= 60) critArr.push({ icon:'⏰', text: t.business + ' lease expires in ' + daysLeft + ' days (' + t.end + ')' });
+        else if (daysLeft >= 0 &amp;&amp; daysLeft <= 180) warnArr.push({ icon:'⏰', text: t.business + ' lease expires in ' + daysLeft + ' days' });
+      }
+    });
+  });
+
+  var makeItems = function(arr, cls) {
+    if (!arr.length) return '<div style=&quot;color:var(--text-3);font-size:0.8rem;padding:0.5rem 0;&quot;>None — all clear</div>';
+    return arr.slice(0,8).map(function(a){ return '<div class=&quot;' + cls + '&quot;><span>' + a.icon + '</span><span style=&quot;font-size:0.79rem;&quot;>' + esc(a.text) + '</span></div>'; }).join('');
+  };
+  critical.innerHTML = makeItems(critArr, 'alert-item');
+  warnings.innerHTML = makeItems(warnArr, 'warn-item');
+
+  // Lease expirations table
+  var leaseRows = tenants.filter(function(t){ return t.end; })
+    .sort(function(a,b){ return new Date(a.end)-new Date(b.end); })
+    .slice(0,8);
+  var leaseTbody = document.getElementById('ov-leases-tbody');
+  if (leaseTbody) {
+    leaseTbody.innerHTML = leaseRows.length ? leaseRows.map(function(t){
+      var days = Math.floor((new Date(t.end)-today)/86400000);
+      var col = days<60?'var(--red)':days<120?'var(--amber)':'var(--green-light)';
+      return '<tr><td style=&quot;font-weight:600&quot;>'+esc(t.business||'')+'</td><td>'+esc(t.propName||'')+'</td><td>'+esc(t.unit||t.suite||'')+'</td><td style=&quot;font-size:0.78rem&quot;>'+fmtDate(t.end)+'</td><td style=&quot;font-weight:600;color:'+col+'&quot;>'+days+' days</td></tr>';
+    }).join('') : '<tr><td colspan=&quot;5&quot; style=&quot;text-align:center;color:var(--text-3);padding:1rem&quot;>No upcoming expirations</td></tr>';
+  }
+
+  // Rental increases table
+  var incRows = [];
+  props.forEach(function(p){
+    (p.tenants||[]).forEach(function(t){
+      if (!t.isVacant &amp;&amp; t.increases) {
+        t.increases.forEach(function(inc){
+          if (inc.date) incRows.push({ business: t.business, prop: p.name, current: inc.current, future: inc.future, date: inc.date, confirmed: inc.confirmed });
+        });
+      }
+    });
+  });
+  incRows.sort(function(a,b){ return new Date(a.date)-new Date(b.date); });
+  var incTbody = document.getElementById('ov-increases-tbody');
+  if (incTbody) {
+    incTbody.innerHTML = incRows.slice(0,6).map(function(inc){
+      var days = Math.floor((new Date(inc.date)-today)/86400000);
+      var badge = inc.confirmed ? '<span class=&quot;inc-ok&quot;>Confirmed</span>' : days < 0 ? '<span class=&quot;inc-overdue&quot;>Overdue</span>' : '<span class=&quot;inc-soon&quot;>Pending</span>';
+      return '<tr><td style=&quot;font-weight:600&quot;>'+esc(inc.business)+'</td><td>'+esc(inc.prop)+'</td><td>$'+((inc.current||0).toLocaleString())+'</td><td style=&quot;font-weight:600;color:var(--green-light)&quot;>$'+((inc.future||0).toLocaleString())+'</td><td style=&quot;font-size:0.78rem&quot;>'+fmtDate(inc.date)+'</td><td>'+badge+'</td></tr>';
+    }).join('') || '<tr><td colspan=&quot;6&quot; style=&quot;text-align:center;color:var(--text-3);padding:1rem&quot;>No upcoming increases</td></tr>';
+  }
+}
+
+// ── ISSUES ─────────────────────────────────────────────
+var _issTab = 'open';
+
+function updateIssuesBadge() {
+  var open = getIssues().filter(function(i){ return i.status==='open'; }).length;
+  var badge = document.getElementById('nav-issues-badge');
+  if (badge) { badge.textContent = open; badge.style.display = open ? 'flex' : 'none'; }
+}
+
+function updateTenantsBadge() {
+  // Count active tenants with no lease attached at all
+  var noLease = 0;
+  getProperties().forEach(function(p) {
+    if (p.archived) return;
+    (p.tenants||[]).forEach(function(t) {
+      if (!t.isVacant &amp;&amp; !(t.leaseLink || t.leaseParsed)) noLease++;
+    });
+  });
+  var badge = document.getElementById('nav-tenants-badge');
+  if (badge) { badge.textContent = noLease; badge.style.display = noLease ? 'flex' : 'none'; }
+}
+
+function setIssTab(tab, btn) {
+  _issTab = tab;
+  document.querySelectorAll('.iss-tab-btn').forEach(function(b){
+    b.style.background = b.dataset.tab === tab ? 'var(--navy)' : 'var(--bg-2)';
+    b.style.color = b.dataset.tab === tab ? '#fff' : 'var(--text-2)';
+  });
+  renderIssues();
+}
+
+function renderIssues() {
+  var el = document.getElementById('tpm-issues-list'); if (!el) return;
+  var search = ((document.getElementById('iss-search')||{}).value||'').toLowerCase();
+  var propF  = (document.getElementById('issues-prop-filter')||{value:'all'}).value;
+  var all    = getIssues();
+  var now    = new Date();
+
+  // Stats
+  var open=0, solved=0, rotting=0, portal=0;
+  all.forEach(function(i){
+    if (i.status==='open') { open++;
+      var idle = i.lastActivity ? Math.floor((now-new Date(i.lastActivity))/86400000) : 999;
+      if (idle >= 7) rotting++;
+    } else { solved++; }
+    if (i.source === 'tenant-portal') portal++;
+  });
+  setText('iss-open-count',    open);
+  setText('iss-solved-count',  solved);
+  setText('iss-rotting-count', rotting);
+  setText('iss-portal-count',  portal);
+  updateIssuesBadge();
+
+  // Filter
+  var filtered = all.filter(function(i){
+    var matchSearch = !search || (i.name||'').toLowerCase().includes(search) || (i.business||'').toLowerCase().includes(search) || (i.contact||'').toLowerCase().includes(search);
+    if (!matchSearch) return false;
+    if (propF !== 'all') {
+      var prop = getProperties().find(function(p){ return p.name === i.building; });
+      if (!prop || String(prop.id) !== String(propF)) return false;
+    }
+    if (_issTab === 'open')   return i.status === 'open';
+    if (_issTab === 'solved') return i.status === 'solved';
+    return true;
+  });
+
+  if (!filtered.length) {
+    el.innerHTML = '<div style=&quot;text-align:center;padding:2rem;color:var(--text-3);&quot;>No issues match this filter</div>';
+    return;
+  }
+
+  el.innerHTML = '';
+  filtered.forEach(function(issue) {
+    var isOpen   = issue.status === 'open';
+    var isSolved = issue.status === 'solved';
+    var idle     = issue.lastActivity ? Math.floor((now - new Date(issue.lastActivity)) / 86400000) : 999;
+    var isRotting = isOpen &amp;&amp; idle >= 7;
+    var isPortal  = issue.source === 'tenant-portal';
+    var isNew     = issue.isNew;
+
+    var borderColor = issue.healthSafety ? 'var(--red)' : isRotting ? 'var(--amber)' : isSolved ? 'var(--green-light)' : 'var(--navy-light)';
+
+    var badges = '';
+    if (isNew)    badges += '<span style=&quot;background:#ef4444;color:#fff;font-size:0.6rem;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:0.05em;margin-right:4px;&quot;>🆕 NEW</span>';
+    if (isPortal) badges += '<span style=&quot;background:#8b5cf622;color:#8b5cf6;border:1px solid #8b5cf644;font-size:0.6rem;font-weight:600;padding:1px 6px;border-radius:4px;margin-right:4px;&quot;>🏠 Tenant Portal</span>';
+    if (issue.healthSafety) badges += '<span class=&quot;badge badge-em&quot; style=&quot;font-size:0.6rem;margin-right:4px;&quot;>🚨 H&amp;S</span>';
+
+    var statusBadge = isSolved
+      ? '<span class=&quot;badge badge-done&quot;>✓ Resolved</span>'
+      : isRotting
+        ? '<span class=&quot;badge badge-em&quot;>Rotting '+idle+'d</span>'
+        : '<span class=&quot;badge badge-prog&quot;>Open '+idle+'d</span>';
+
+    var lastUpdate = issue.updates &amp;&amp; issue.updates.length ? issue.updates[issue.updates.length-1].text || issue.updates[issue.updates.length-1] : 'No updates';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'background:var(--bg-2);border:1px solid var(--border);border-left:4px solid '+borderColor+';border-radius:var(--r);margin-bottom:0.5rem;padding:0.9rem 1.1rem;';
+    if (isNew) card.style.boxShadow = '0 0 0 2px #ef444444';
+    card.innerHTML =
+      '<div style=&quot;display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;&quot;>'
+      +'<div style=&quot;flex:1;min-width:0;&quot;>'
+        +'<div style=&quot;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.3rem;&quot;>'+badges
+          +'<span style=&quot;font-size:0.88rem;font-weight:600;&quot;>'+esc(issue.name||'')+'</span></div>'
+        +'<div style=&quot;font-size:0.74rem;color:var(--text-3);&quot;>'
+          +esc(issue.business||'—')+(issue.contact?' · '+esc(issue.contact):'')
+          +(issue.building?' · '+esc(issue.building):'')
+          +(issue.dateReported?' · '+esc(issue.dateReported):'')+'</div>'
+        +(issue.description?'<div style=&quot;font-size:0.79rem;color:var(--text-2);margin-top:0.3rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:4px;&quot;>'+esc(issue.description)+'</div>':'')
+        +'<div style=&quot;font-size:0.72rem;color:var(--text-3);margin-top:0.35rem;font-style:italic;&quot;>Last: '+esc(String(lastUpdate).slice(0,80))+'</div>'
+      +'</div>'
+      +'<div style=&quot;display:flex;flex-direction:column;gap:0.3rem;align-items:flex-end;flex-shrink:0;&quot;>'
+        +statusBadge
+        +'<div style=&quot;display:flex;gap:0.3rem;margin-top:0.3rem;&quot;>'
+          +(!isSolved?'<button class=&quot;btn btn-green btn-sm&quot; onclick=&quot;resolveIssue('+issue.id+')&quot;>✓ Resolve</button>':'')
+          +'<button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;openIssueDetail('+issue.id+')&quot;>Details</button>'
+          +(isNew?'<button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;markIssueRead('+issue.id+')&quot;>Mark Read</button>':'')
+        +'</div>'
+      +'</div>'
+      +'</div>';
+    el.appendChild(card);
+  });
+}
+
+function markIssueRead(id) {
+  var app = getApp(); if (!app) return;
+  var issue = app.issues.find(function(i){ return i.id == id; });
+  if (issue) { delete issue.isNew; saveToParent(); renderIssues(); }
+}
+
+function openAddIssueModal() {
+  // Populate property/tenant selects
+  var propSel = document.getElementById('add-iss-prop');
+  if (propSel) {
+    propSel.innerHTML = getProperties().map(function(p){
+      return '<option value=&quot;'+p.id+'&quot;>'+esc(p.name)+'</option>';
+    }).join('');
+    propSel.onchange = function() { populateIssTenantSelect(propSel.value); };
+  }
+  populateIssTenantSelect(getProperties().length ? getProperties()[0].id : null);
+  ['add-iss-name','add-iss-contact','add-iss-desc','add-iss-date'].forEach(function(id){ setVal(id,''); });
+  setVal('add-iss-date', new Date().toISOString().slice(0,10));
+  var cb = document.getElementById('add-iss-hs'); if(cb) cb.checked = false;
+  openModal('modal-add-issue');
+}
+
+function populateIssTenantSelect(propId) {
+  var sel = document.getElementById('add-iss-tenant'); if (!sel) return;
+  var prop = propId ? getProperties().find(function(p){ return String(p.id)===String(propId); }) : null;
+  var tenants = prop ? (prop.tenants||[]).filter(function(t){ return !t.isVacant; }) : getAllTenants();
+  sel.innerHTML = '<option value=&quot;&quot;>— Select tenant —</option>' + tenants.map(function(t){
+    return '<option value=&quot;'+esc(t.business||t.id)+'&quot; data-contact=&quot;'+esc(t.contact||'')+'&quot;>' + esc(t.business||'') + '</option>';
+  }).join('');
+  sel.onchange = function(){
+    var opt = sel.options[sel.selectedIndex];
+    var contact = opt ? opt.getAttribute('data-contact') : '';
+    setVal('add-iss-contact', contact);
+  };
+}
+
+function saveAddIssue() {
+  var name = getVal('add-iss-name'); if (!name) { tpmToast('⚠️','Issue name required'); return; }
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var propId = getVal('add-iss-prop');
+  var prop   = propId ? getProperties().find(function(p){ return String(p.id)===String(propId); }) : null;
+  var maxId  = Math.max.apply(null, [0].concat(app.issues.map(function(i){ return i.id||0; })));
+  app.issues.unshift({
+    id: maxId + 1,
+    name: name,
+    business: getVal('add-iss-tenant'),
+    contact:  getVal('add-iss-contact'),
+    building: prop ? prop.name : '',
+    description: getVal('add-iss-desc'),
+    status: 'open',
+    healthSafety: document.getElementById('add-iss-hs') ? document.getElementById('add-iss-hs').checked : false,
+    construction: false,
+    updates: [],
+    solvedDate: null,
+    solvedNote: '',
+    dateReported: getVal('add-iss-date') || new Date().toISOString().slice(0,10),
+    lastActivity: new Date().toISOString().slice(0,10),
+    source: 'tpm'
+  });
+  saveToParent();
+  closeModal('modal-add-issue');
+  renderIssues();
+  renderOverview();
+  apexBroadcast('APEX_PM_UPDATE', { issues: app.issues, properties: app.properties });
+  tpmToast('✅','Issue added — synced to PM Issues tab');
+}
+
+// ── ISSUE DETAIL + RESOLVE + UPDATE ───────────────────────────────────
+
+var _detailIssueId = null;
+
+function openIssueDetail(id) {
+  var app = getApp(); if (!app) return;
+  var issue = app.issues.find(function(i){ return i.id == id; });
+  if (!issue) return;
+  _detailIssueId = id;
+
+  // Mark as read if new
+  if (issue.isNew) { delete issue.isNew; saveToParent(); updateIssuesBadge(); }
+
+  // Title
+  var titleEl = document.getElementById('issue-detail-title');
+  if (titleEl) titleEl.textContent = issue.name || 'Issue';
+
+  // Meta block
+  var isOpen = issue.status === 'open';
+  var idle = issue.lastActivity ? Math.floor((new Date() - new Date(issue.lastActivity)) / 86400000) : 999;
+  var isRotting = isOpen &amp;&amp; idle >= 7;
+  var metaEl = document.getElementById('issue-detail-meta');
+  if (metaEl) {
+    var statusColor = issue.status === 'solved' ? 'var(--green-light)' : isRotting ? 'var(--amber)' : 'var(--navy-light)';
+    var statusLabel = issue.status === 'solved' ? '✓ Resolved' : isRotting ? '⚠️ Rotting (' + idle + 'd)' : 'Open (' + idle + 'd)';
+    metaEl.innerHTML =
+      '<div style=&quot;display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem;&quot;>'
+      + kv2('Tenant', issue.business||'—')
+      + kv2('Property', issue.building||'—')
+      + kv2('Reported', issue.dateReported||'—')
+      + kv2('Status', '<span style=&quot;color:'+statusColor+';font-weight:600;&quot;>'+statusLabel+'</span>')
+      + (issue.healthSafety ? kv2('Type', '<span class=&quot;badge badge-em&quot;>🚨 Health &amp;amp; Safety</span>') : '')
+      + (issue.source==='tenant-portal' ? kv2('Source', '<span style=&quot;color:var(--purple-light);font-size:0.78rem;&quot;>🏠 Tenant Portal</span>') : '')
+      + '</div>'
+      + (issue.description ? '<div style=&quot;font-size:0.82rem;color:var(--text-2);background:var(--bg-3);border-radius:var(--r-sm);padding:0.6rem 0.8rem;margin-bottom:0.75rem;&quot;>' + esc(issue.description) + '</div>' : '')
+      + (issue.solvedNote ? '<div style=&quot;font-size:0.8rem;color:var(--green-light);background:rgba(61,170,107,0.08);border:1px solid rgba(61,170,107,0.2);border-radius:var(--r-sm);padding:0.5rem 0.8rem;margin-bottom:0.75rem;&quot;>✓ Resolution: ' + esc(issue.solvedNote) + '</div>' : '');
+  }
+
+  // Show/hide resolve vs reopen button
+  var resolveBtn = document.getElementById('issue-resolve-btn');
+  var reopenBtn  = document.getElementById('issue-reopen-btn');
+  if (resolveBtn) resolveBtn.style.display = isOpen ? 'inline-flex' : 'none';
+  if (reopenBtn)  reopenBtn.style.display  = !isOpen ? 'inline-flex' : 'none';
+
+  // Render activity log
+  renderIssueActivityLog(issue);
+
+  openModal('modal-issue-detail');
+}
+
+function kv2(label, val) {
+  return '<div style=&quot;background:var(--bg-3);border-radius:4px;padding:0.45rem 0.65rem;&quot;>'
+    + '<div style=&quot;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-3);margin-bottom:0.15rem;&quot;>' + label + '</div>'
+    + '<div style=&quot;font-size:0.82rem;color:var(--text);&quot;>' + val + '</div>'
+    + '</div>';
+}
+
+function renderIssueActivityLog(issue) {
+  var logEl = document.getElementById('issue-activity-log');
+  if (!logEl) return;
+  var updates = (issue.updates || []).slice().reverse(); // newest first
+  if (!updates.length) {
+    logEl.innerHTML = '<div style=&quot;color:var(--text-3);font-size:0.8rem;padding:0.5rem 0;&quot;>No updates yet.</div>';
+    return;
+  }
+  logEl.innerHTML = updates.map(function(u) {
+    var text  = typeof u === 'string' ? u : (u.text || '');
+    var date  = typeof u === 'string' ? '' : (u.date || '');
+    var type  = typeof u === 'string' ? 'note' : (u.type || 'note');
+    var iconMap = { note:'💬', resolve:'✅', reopen:'↩', system:'⚙️' };
+    var colorMap = { resolve:'var(--green-light)', reopen:'var(--amber)', note:'var(--text)', system:'var(--text-3)' };
+    return '<div style=&quot;display:flex;gap:0.6rem;align-items:flex-start;padding:0.55rem 0.75rem;background:var(--bg-3);border-radius:var(--r-sm);border-left:3px solid '+(colorMap[type]||'var(--border)')+'&quot;>'
+      + '<span style=&quot;flex-shrink:0;font-size:0.9rem&quot;>' + (iconMap[type]||'💬') + '</span>'
+      + '<div style=&quot;flex:1;min-width:0;&quot;>'
+        + '<div style=&quot;font-size:0.8rem;color:var(--text);&quot;>' + esc(text) + '</div>'
+        + (date ? '<div style=&quot;font-size:0.68rem;color:var(--text-3);margin-top:0.15rem;&quot;>' + esc(date) + '</div>' : '')
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function addIssueUpdate() {
+  var app = getApp(); if (!app) return;
+  var text = (document.getElementById('issue-update-text')||{}).value||'';
+  text = text.trim();
+  if (!text) { tpmToast('⚠️', 'Enter a note first'); return; }
+  var issue = app.issues.find(function(i){ return i.id == _detailIssueId; });
+  if (!issue) return;
+  if (!issue.updates) issue.updates = [];
+  issue.updates.push({
+    text: text,
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+    type: 'note'
+  });
+  issue.lastActivity = new Date().toISOString().slice(0,10);
+  saveToParent();
+  if (document.getElementById('issue-update-text')) document.getElementById('issue-update-text').value = '';
+  renderIssueActivityLog(issue);
+  renderIssues();
+  tpmToast('✅', 'Update added');
+}
+
+function resolveIssue(idArg) {
+  var app = getApp(); if (!app) return;
+  var id = idArg !== undefined ? idArg : _detailIssueId;
+  var issue = app.issues.find(function(i){ return i.id == id; });
+  if (!issue) return;
+
+  // If called from inline card, get resolution note from a quick prompt
+  var note = '';
+  if (idArg !== undefined) {
+    // Quick resolve from card — open the detail modal instead so they can add a note
+    openIssueDetail(id);
+    tpmToast('💬', 'Add a resolution note then click Mark Resolved');
+    return;
+  }
+
+  // Called from detail modal
+  var text = (document.getElementById('issue-update-text')||{}).value||''.trim();
+  note = text.trim();
+
+  issue.status = 'solved';
+  issue.solvedDate = new Date().toISOString().slice(0,10);
+  issue.solvedNote = note;
+  issue.lastActivity = new Date().toISOString().slice(0,10);
+  if (!issue.updates) issue.updates = [];
+  issue.updates.push({
+    text: '✅ Issue resolved' + (note ? ': ' + note : ''),
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+    type: 'resolve'
+  });
+  saveToParent();
+  if (document.getElementById('issue-update-text')) document.getElementById('issue-update-text').value = '';
+
+  // Refresh modal
+  var resolveBtn = document.getElementById('issue-resolve-btn');
+  var reopenBtn  = document.getElementById('issue-reopen-btn');
+  if (resolveBtn) resolveBtn.style.display = 'none';
+  if (reopenBtn)  reopenBtn.style.display  = 'inline-flex';
+  var metaEl = document.getElementById('issue-detail-meta');
+  if (metaEl) {
+    var title = metaEl.querySelector ? metaEl.querySelector('[data-status]') : null;
+  }
+  renderIssueActivityLog(issue);
+  renderIssues();
+  renderOverview();
+  updateIssuesBadge();
+  tpmToast('✅', 'Issue resolved');
+}
+
+function reopenIssue() {
+  var app = getApp(); if (!app) return;
+  var issue = app.issues.find(function(i){ return i.id == _detailIssueId; });
+  if (!issue) return;
+  issue.status = 'open';
+  issue.solvedDate = null;
+  issue.lastActivity = new Date().toISOString().slice(0,10);
+  if (!issue.updates) issue.updates = [];
+  issue.updates.push({
+    text: '↩ Issue reopened',
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+    type: 'reopen'
+  });
+  saveToParent();
+  var resolveBtn = document.getElementById('issue-resolve-btn');
+  var reopenBtn  = document.getElementById('issue-reopen-btn');
+  if (resolveBtn) resolveBtn.style.display = 'inline-flex';
+  if (reopenBtn)  reopenBtn.style.display  = 'none';
+  renderIssueActivityLog(issue);
+  renderIssues();
+  renderOverview();
+  tpmToast('↩', 'Issue reopened');
+}
+
+// ── PROPERTIES ──// ── PROPERTIES ─────────────────────────────────────────
+function renderProperties() {
+  var el = document.getElementById('tpm-properties-list'); if (!el) return;
+  var allProps = getProperties();
+  var props = allProps.filter(function(p){
+    if (_propFilter === 'active') return !p.archived;
+    if (_propFilter === 'archived') return !!p.archived;
+    return true;
+  });
+  el.innerHTML = '';
+  var emptyMsg = _propFilter === 'archived'
+    ? 'No archived properties'
+    : _propFilter === 'all'
+    ? 'No properties yet. Add one above.'
+    : 'No active properties. Add one above.';
+  if (!props.length) { el.innerHTML = '<div style=&quot;text-align:center;padding:2rem;color:var(--text-3)&quot;>' + emptyMsg + '</div>'; return; }
+  props.forEach(function(p) {
+    var tenantCount = (p.tenants||[]).filter(function(t){ return !t.isVacant; }).length;
+    var vacantCount = (p.tenants||[]).filter(function(t){ return t.isVacant; }).length;
+    var div = document.createElement('div');
+    div.className = 'tpm-card';
+    div.style.marginBottom = '0.6rem';
+    div.style.cursor='pointer'; div.onclick=function(e){if(!e.target.closest('button'))viewPropertyTenants(p.id);};
+        var pRent = (p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(s,t){return s+(t.rent||0);},0);
+    var pAnnual = pRent * 12;
+    var pCap = p.capRate || 0;
+    var pExp = p.annualExpenses || 0;
+    var pNOI = pAnnual - pExp;
+    var pVal = (pCap > 0) ? Math.round(pNOI / (pCap/100)) : 0;
+    var archBadge = p.archived ? ' <span style=&quot;font-size:0.62rem;background:rgba(180,83,9,.15);color:var(--amber);padding:1px 5px;border-radius:3px;font-weight:600;&quot;>ARCHIVED</span>' : '';
+    div.innerHTML = '<div style=&quot;display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.75rem;flex-wrap:nowrap;min-width:0;&quot;>'
+      + '<div style=&quot;flex:1;min-width:0;overflow:hidden;&quot;>'
+        + '<div style=&quot;font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;&quot;>🏢 '+esc(p.name)+archBadge+'</div>'
+        + '<div style=&quot;font-size:0.67rem;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;&quot;>'+esc(p.address||'')+'</div>'
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;text-align:center;padding:0 0.25rem;&quot;>'
+        + '<div style=&quot;font-size:0.78rem;font-weight:700;color:var(--navy-light)&quot;>'+tenantCount+'</div>'
+        + '<div style=&quot;font-size:0.59rem;color:var(--text-3);text-transform:uppercase;letter-spacing:0.04em;&quot;>tenants</div>'
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;text-align:right;padding:0 0.25rem;&quot;>'
+        + '<div style=&quot;font-size:0.78rem;font-weight:700;color:var(--green-light)&quot;>$'+pRent.toLocaleString()+'<span style=&quot;font-size:0.59rem;font-weight:400;color:var(--text-3)&quot;>/mo</span></div>'
+        + '<div style=&quot;font-size:0.63rem;color:var(--text-3);&quot;>$'+pAnnual.toLocaleString()+'/yr</div>'
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;text-align:right;padding:0 0.25rem;&quot;>'
+        + '<div style=&quot;font-size:0.78rem;font-weight:700;&quot;>$'+pNOI.toLocaleString()+'</div>'
+        + '<div style=&quot;font-size:0.59rem;color:var(--text-3);text-transform:uppercase;letter-spacing:0.04em;&quot;>NOI/yr</div>'
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;text-align:center;padding:0 0.2rem;&quot; onclick=&quot;event.stopPropagation()&quot;>'
+        + '<div style=&quot;font-size:0.59rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.1rem;&quot;>Cap %</div>'
+        + '<input type=&quot;number&quot; min=&quot;0&quot; max=&quot;30&quot; step=&quot;0.1&quot; value=&quot;'+(pCap||'')+'&quot; placeholder=&quot;6.5&quot; id=&quot;cap-'+p.id+'&quot; onclick=&quot;event.stopPropagation()&quot;'
+        + ' style=&quot;width:52px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:0.12rem 0.3rem;font-family:Inter,sans-serif;font-size:0.8rem;color:var(--navy-light);font-weight:700;outline:none;text-align:center;&quot;'
+        + ' oninput=&quot;event.stopPropagation();savePropValuation(\''+p.id+'\',this.value,null)&quot;>'
+      + '</div>'
+      + '<div style=&quot;flex-shrink:0;text-align:center;padding:0 0.2rem;&quot; onclick=&quot;event.stopPropagation()&quot;>'
+        + '<div style=&quot;font-size:0.59rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.1rem;&quot;>Expenses</div>'
+        + '<input type=&quot;number&quot; min=&quot;0&quot; step=&quot;1000&quot; value=&quot;'+(pExp||'')+'&quot; placeholder=&quot;250000&quot; id=&quot;exp-'+p.id+'&quot; onclick=&quot;event.stopPropagation()&quot;'
+        + ' style=&quot;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:0.12rem 0.3rem;font-family:Inter,sans-serif;font-size:0.8rem;color:var(--text);font-weight:600;outline:none;text-align:center;&quot;'
+        + ' oninput=&quot;event.stopPropagation();savePropValuation(\''+p.id+'\',null,this.value)&quot;>'
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;text-align:right;padding:0 0.25rem;min-width:60px;&quot;>'
+        + (pCap > 0
+            ? '<div style=&quot;font-size:0.82rem;font-weight:800;color:var(--navy-light);&quot;>$'+pVal.toLocaleString()+'</div><div style=&quot;font-size:0.59rem;color:var(--text-3);&quot;>est. value</div>'
+            : '<div style=&quot;font-size:0.63rem;color:var(--text-3);line-height:1.3;&quot;>set cap<br>rate →</div>')
+      + '</div>'
+      + '<div style=&quot;width:1px;height:26px;background:var(--border);flex-shrink:0;&quot;></div>'
+      + '<div style=&quot;flex-shrink:0;display:flex;gap:0.2rem;align-items:center;&quot;>'
+        + '<button class=&quot;btn btn-outline btn-sm&quot; style=&quot;padding:0.18rem 0.45rem;font-size:0.68rem;&quot; onclick=&quot;event.stopPropagation();openPropModal(\''+p.id+'\')&quot;>Edit</button>'
+        + (!p.archived
+            ? '<button class=&quot;btn btn-outline btn-sm&quot; style=&quot;padding:0.18rem 0.35rem;font-size:0.68rem;color:var(--amber);border-color:rgba(180,83,9,0.3);&quot; onclick=&quot;event.stopPropagation();archiveProperty(\''+p.id+'\')&quot;>📦</button>'
+            : '<button class=&quot;btn btn-outline btn-sm&quot; style=&quot;padding:0.18rem 0.35rem;font-size:0.68rem;color:var(--green-light);&quot; onclick=&quot;event.stopPropagation();unarchiveProperty(\''+p.id+'\')&quot;>♻️</button>')
+        + '<button class=&quot;btn btn-danger btn-sm&quot; style=&quot;padding:0.18rem 0.35rem;font-size:0.68rem;&quot; onclick=&quot;event.stopPropagation();deletePropConfirm(\''+p.id+'\')&quot;>🗑</button>'
+      + '</div>'
+      + '</div>';
+    el.appendChild(div);
+  });
+}
+
+function viewPropertyTenants(propId) {
+  // Navigate to Tenants panel filtered by this property
+  var tenantsNav = document.querySelector('[data-panel=&quot;tenants&quot;]');
+  tpmNav('tenants', tenantsNav);
+  // Set the filter
+  setTimeout(function() {
+    var sel = document.getElementById('tenants-prop-filter');
+    if (sel) { sel.value = String(propId); renderTenants(); }
+  }, 50);
+}
+
+function openPropModal(id) {
+  _editingPropId = id || null;
+  document.getElementById('prop-modal-h').textContent = id ? 'Edit Property' : 'Add Property';
+  var prop = id ? getProperties().find(function(p){ return String(p.id)===String(id); }) : null;
+  setVal('pm-name', prop ? prop.name : '');
+  setVal('pm-addr', prop ? prop.address||'' : '');
+  setVal('pm-phone', prop ? prop.phone||'' : '');
+  setVal('pm-email', prop ? prop.email||'' : '');
+  setVal('pm-editing-id', id || '');
+  openModal('modal-property');
+}
+
+function saveProp() {
+  var name = getVal('pm-name');
+  if (!name) { tpmToast('⚠️','Name required'); return; }
+  var app = getApp();
+  if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  if (_editingPropId) {
+    var prop = app.properties.find(function(p){ return String(p.id)===String(_editingPropId); });
+    if (prop) { prop.name=name; prop.address=getVal('pm-addr'); prop.phone=getVal('pm-phone'); prop.email=getVal('pm-email'); }
+  } else {
+    var newId = Math.max.apply(null, [0].concat(app.properties.map(function(p){return p.id||0;}))) + 1;
+    app.properties.push({ id:newId, name:name, address:getVal('pm-addr'), phone:getVal('pm-phone'), email:getVal('pm-email'), tenants:[] });
+  }
+  // Sync _pmStore directly since getApp() returns a proxy
+  var updatedApp = getApp();
+  _pmStore.properties = updatedApp.properties;
+  saveToParent();
+  closeModal('modal-property');
+  renderProperties();
+  renderOverview();
+  populateAllFilters();
+  tpmToast('✅', _editingPropId ? 'Property updated' : 'Property added');
+  _editingPropId = null;
+}
+
+// ── Property filter state ──────────────────────────────────────────
+var _propFilter = 'active';
+
+function setPropFilter(f, btn) {
+  _propFilter = f;
+  document.querySelectorAll('#tpm-panel-properties .btn').forEach(function(b){
+    if (b.id &amp;&amp; b.id.startsWith('prop-filter-')) b.classList.remove('active-filter');
+  });
+  if (btn) btn.classList.add('active-filter');
+  renderProperties();
+}
+
+// ── Archive property ───────────────────────────────────────────────
+function archiveProperty(id) {
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var prop = app.properties.find(function(p){ return String(p.id)===String(id); });
+  if (!prop) return;
+  prop.archived = true;
+  prop.archivedDate = new Date().toISOString().slice(0,10);
+  saveToParent();
+  renderProperties();
+  renderOverview();
+  // Broadcast removal to leasing + construction
+  apexBroadcast('APEX_PROP_REMOVED', { propId: id, propName: prop.name, action: 'archive' });
+  tpmToast('📦', prop.name + ' archived — data preserved');
+}
+
+function unarchiveProperty(id) {
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var prop = app.properties.find(function(p){ return String(p.id)===String(id); });
+  if (!prop) return;
+  prop.archived = false;
+  delete prop.archivedDate;
+  saveToParent();
+  renderProperties();
+  renderOverview();
+  tpmToast('♻️', prop.name + ' restored to active');
+}
+
+// ── Delete property (hard delete, removes from all tabs) ───────────
+var _deletePropPendingId = null;
+
+function deletePropConfirm(id) {
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var prop = app.properties.find(function(p){ return String(p.id)===String(id); });
+  if (!prop) return;
+  var tenantCount = (prop.tenants||[]).filter(function(t){ return !t.isVacant; }).length;
+  _deletePropPendingId = id;
+  var msgEl = document.getElementById('del-confirm-msg');
+  var inputEl = document.getElementById('del-confirm-input');
+  var btnEl = document.getElementById('del-confirm-btn');
+  if (msgEl) msgEl.innerHTML = tenantCount > 0
+    ? '<strong style=&quot;color:#ef4444&quot;>⚠️ This property has ' + tenantCount + ' active tenant(s).</strong><br>Deleting permanently removes it from every tab. Consider archiving instead.'
+    : 'This will permanently remove <strong>' + esc(prop.name) + '</strong> from every tab. This cannot be undone.';
+  if (inputEl) { inputEl.value = ''; if (btnEl) btnEl.style.opacity = '0.5'; }
+  openModal('modal-delete-confirm');
+}
+function _execDeleteProp() {
+  var id = _deletePropPendingId;
+  if (!id) return;
+  var app = getApp(); if (!app) return;
+  var prop = app.properties.find(function(p){ return String(p.id)===String(id); });
+  if (!prop) { closeModal('modal-delete-confirm'); return; }
+  var propName = prop.name;
+  var propId = id;
+  // Remove from PM
+  app.properties = app.properties.filter(function(p){ return String(p.id)!==String(id); });
+  saveToParent();
+  renderProperties();
+  renderOverview();
+  populateAllFilters();
+  closeModal('modal-delete-confirm');
+  _deletePropPendingId = null;
+  // Broadcast to parent chain so it reaches outer relay → leasing + construction
+  apexBroadcast('APEX_PROP_REMOVED', { propId: propId, propName: propName, action: 'delete' });
+  tpmToast('🗑', propName + ' permanently deleted from all tabs');
+}
+
+// ── PROPERTY VALUATION ──────────────────────────────────────────
+
+var _chartMode = 'valuation'; // 'valuation' | 'income'
+
+function setChartMode(mode) {
+  _chartMode = mode;
+  var vBtn = document.getElementById('chart-tab-val');
+  var iBtn = document.getElementById('chart-tab-inc');
+  if (vBtn) { vBtn.style.background = mode==='valuation'?'var(--navy)':'var(--bg-2)'; vBtn.style.color = mode==='valuation'?'#fff':'var(--text-2)'; }
+  if (iBtn) { iBtn.style.background = mode==='income'?'var(--navy)':'var(--bg-2)'; iBtn.style.color = mode==='income'?'#fff':'var(--text-2)'; }
+  var hint = document.getElementById('ov-chart-hint');
+  if (hint) hint.textContent = mode==='income'
+    ? 'Monthly income history. Goal line = annual income goal ÷ 12.'
+    : 'Portfolio valuation history. Goal line in orange dashed. Auto-records weekly.';
+  renderPortfolioChart(getProperties().filter(function(p){return !p.archived;}), getPortfolioGoal());
+}
+
+function savePropValuation(propId, capRate, expenses) {
+  var app = getApp(); if (!app) return;
+  app.properties.forEach(function(p) {
+    if (String(p.id) === String(propId)) {
+      if (capRate !== null &amp;&amp; capRate !== undefined) p.capRate = parseFloat(capRate) || 0;
+      if (expenses !== null &amp;&amp; expenses !== undefined) p.annualExpenses = parseInt(expenses) || 0;
+    }
+  });
+  saveToParent();
+  renderOverview();
+}
+
+function savePortfolioGoal(val) {
+  try {
+      localStorage.setItem('apex_portfolio_goal', parseInt(val)||0);
+      // Also save via parent to Supabase
+      try { window.parent.postMessage({type:'APEX_SAVE', key:'pm_portfolio_goal', payload:{goal: parseInt(val)||0}}, '*'); } catch(pe) {}
+    } catch(e) {}
+  renderOverview();
+}
+
+function getPortfolioGoal() {
+  try { return parseInt(localStorage.getItem('apex_portfolio_goal'))||0; } catch(e) { return 0; }
+}
+
+// ── AUTO WEEKLY SNAPSHOT ─────────────────────────────────────────
+// Called on every renderOverview. Records once per week (Mon) automatically.
+
+function autoWeeklySnapshot() {
+  var props = getProperties().filter(function(p){ return !p.archived; });
+  // Compute both valuation + income
+  var totalVal = 0, totalMonthly = 0;
+  var perProp = props.map(function(p) {
+    var rent = (p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(a,t){return a+(t.rent||0);},0);
+    var noi = rent*12 - (p.annualExpenses||0);
+    var val = p.capRate>0 ? Math.round(noi/(p.capRate/100)) : 0;
+    totalVal += val;
+    totalMonthly += rent;
+    return { name: p.name, val: val, monthly: rent };
+  });
+  // Get Monday of this week as key
+  var now = new Date();
+  var day = now.getDay(); // 0=Sun
+  var monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+  var weekKey = monday.toISOString().slice(0,10);
+  try {
+    var hist = JSON.parse(localStorage.getItem('apex_port_hist')||'[]');
+    // Only add if this week not already recorded
+    var alreadyThisWeek = hist.some(function(h){ return h.date === weekKey; });
+    if (!alreadyThisWeek) {
+      hist.push({ date: weekKey, total: totalVal, monthly: totalMonthly, perProp: perProp });
+      if (hist.length > 104) hist = hist.slice(-104); // 2 years max
+      localStorage.setItem('apex_port_hist', JSON.stringify(hist));
+      try { var _ph=JSON.parse(localStorage.getItem('apex_port_hist')||'[]'); window.parent.postMessage({type:'APEX_SAVE', key:'pm_port_history', payload:_ph}, '*'); } catch(pe2) {}
+    }
+  } catch(e) {}
+}
+
+function getPortfolioHistory() {
+  try { return JSON.parse(localStorage.getItem('apex_port_hist')||'[]'); } catch(e) { return []; }
+}
+
+function clearPortfolioHistory() {
+  try { localStorage.removeItem('apex_port_hist'); renderOverview(); tpmToast('🗑','History cleared'); } catch(e) {}
+}
+
+// ── RENDER PORTFOLIO OVERVIEW ────────────────────────────────────
+
+function renderPortfolioOverview() {
+  var props = getProperties().filter(function(p){ return !p.archived; });
+  var totalMonthly = 0, totalAnnual = 0, totalVal = 0;
+  var propCards = [];
+
+  props.forEach(function(p) {
+    var rent = (p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(a,t){return a+(t.rent||0);},0);
+    var annual = rent * 12;
+    var noi = annual - (p.annualExpenses||0);
+    var val = p.capRate>0 ? Math.round(noi/(p.capRate/100)) : 0;
+    totalMonthly += rent; totalAnnual += annual;
+    if (val > 0) totalVal += val;
+    propCards.push({ name: p.name, rent: rent, annual: annual, noi: noi, cap: p.capRate||0, val: val });
+  });
+
+  // Auto weekly snapshot
+  autoWeeklySnapshot();
+
+  // Stats
+  var goal = getPortfolioGoal();
+  var goalPct = goal>0 &amp;&amp; totalVal>0 ? Math.round((totalVal/goal)*100) : 0;
+  var pvEl = document.getElementById('ov-portfolio-val');
+  var pvSub = document.getElementById('ov-portfolio-sub');
+  var annEl = document.getElementById('ov-annual');
+  var goalInp = document.getElementById('ov-goal-input');
+  var goalPctEl = document.getElementById('ov-goal-pct');
+  var totalNOI = props.reduce(function(s,p){
+    var r=(p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(a,t){return a+(t.rent||0);},0)*12-(p.annualExpenses||0);
+    return s+(p.capRate>0?r:0);
+  },0);
+  if (pvEl) pvEl.textContent = totalVal>0 ? '$'+totalVal.toLocaleString() : '—';
+  if (pvSub) pvSub.textContent = totalVal>0 ? 'NOI $'+totalNOI.toLocaleString()+'/yr across '+props.length+' propert'+(props.length===1?'y':'ies') : '';
+  if (annEl) annEl.textContent = totalAnnual>0 ? '$'+totalAnnual.toLocaleString() : '—';
+  if (goalInp &amp;&amp; !goalInp.value &amp;&amp; goal>0) goalInp.value = goal;
+  if (goalPctEl) {
+    goalPctEl.textContent = goalPct>0 ? goalPct+'% of goal' : '';
+    goalPctEl.style.color = goalPct>=100?'var(--green-light)':goalPct>=75?'var(--amber)':'var(--red)';
+  }
+
+  // Per-property mini cards
+  var pcEl = document.getElementById('ov-prop-values');
+  if (pcEl) {
+    pcEl.innerHTML = propCards.map(function(pc) {
+      var hasVal = pc.cap > 0;
+      return '<div class=&quot;tpm-card&quot; style=&quot;padding:0.7rem 0.85rem;&quot;>'
+        +'<div style=&quot;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;&quot;>🏢 '+esc(pc.name)+'</div>'
+        +'<div style=&quot;display:grid;grid-template-columns:1fr 1fr;gap:0.3rem;font-size:0.71rem;&quot;>'
+        +'<div><span style=&quot;color:var(--text-3)&quot;>Monthly</span><br><b style=&quot;color:var(--green-light)&quot;>$'+pc.rent.toLocaleString()+'</b></div>'
+        +'<div><span style=&quot;color:var(--text-3)&quot;>Annual</span><br><b>$'+pc.annual.toLocaleString()+'</b></div>'
+        +'<div><span style=&quot;color:var(--text-3)&quot;>NOI/yr</span><br><b>$'+pc.noi.toLocaleString()+'</b></div>'
+        +'<div><span style=&quot;color:var(--text-3)&quot;>Est Value</span><br><b style=&quot;color:'+(hasVal?'var(--navy-light)':'var(--text-3)')+'&quot;>'+( hasVal?'$'+pc.val.toLocaleString():'—')+'</b></div>'
+        +'</div>'
+        +(hasVal?'<div style=&quot;font-size:0.63rem;color:var(--text-3);margin-top:0.25rem;&quot;>@ '+pc.cap+'% cap rate</div>':'')
+        +'</div>';
+    }).join('') || '<div style=&quot;color:var(--text-3);font-size:0.8rem;padding:0.5rem;&quot;>Enter cap rates in Properties tab to see values</div>';
+  }
+
+  // Set tab states correctly
+  var vBtn = document.getElementById('chart-tab-val');
+  var iBtn = document.getElementById('chart-tab-inc');
+  if (vBtn) { vBtn.style.background = _chartMode==='valuation'?'var(--navy)':'var(--bg-2)'; vBtn.style.color = _chartMode==='valuation'?'#fff':'var(--text-2)'; }
+  if (iBtn) { iBtn.style.background = _chartMode==='income'?'var(--navy)':'var(--bg-2)'; iBtn.style.color = _chartMode==='income'?'#fff':'var(--text-2)'; }
+
+  // Chart
+  renderPortfolioChart(props, goal);
+}
+
+// ── PORTFOLIO CHART ───────────────────────────────────────────────
+
+function renderPortfolioChart(props, goal) {
+  var canvas = document.getElementById('ov-value-chart');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var hist = getPortfolioHistory();
+  var W = canvas.offsetWidth || 600;
+  var H = 230;
+  canvas.width = W * (window.devicePixelRatio||1);
+  canvas.height = H * (window.devicePixelRatio||1);
+  ctx.scale(window.devicePixelRatio||1, window.devicePixelRatio||1);
+
+  var isIncome = _chartMode === 'income';
+
+  // Current live values
+  var todayStr = new Date().toISOString().slice(0,10);
+  var liveVal = props.reduce(function(s,p){
+    var r=(p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(a,t){return a+(t.rent||0);},0);
+    var noi=r*12-(p.annualExpenses||0);
+    return s+(p.capRate>0?Math.round(noi/(p.capRate/100)):0);
+  },0);
+  var liveMonthly = props.reduce(function(s,p){
+    return s+(p.tenants||[]).filter(function(t){return !t.isVacant;}).reduce(function(a,t){return a+(t.rent||0);},0);
+  },0);
+
+  // Build points from history
+  var labels = hist.map(function(h){ return h.date.slice(5).replace('-','/'); });
+  var values = isIncome
+    ? hist.map(function(h){ return h.monthly||0; })
+    : hist.map(function(h){ return h.total||0; });
+
+  // Add live &quot;today&quot; point if not already today
+  var lastLabel = labels[labels.length-1];
+  var todayLabel = todayStr.slice(5).replace('-','/');
+  if (lastLabel !== todayLabel) {
+    labels.push(todayLabel + ' ●');
+    values.push(isIncome ? liveMonthly : liveVal);
+  }
+
+  // No data yet
+  if (labels.length < 2) {
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.font = '13px Inter,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Building history... check back next week.', W/2, H/2-8);
+    ctx.font = '11px Inter,sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillText('(Snapshots recorded automatically every Monday)', W/2, H/2+12);
+    return;
+  }
+
+  var pad = {t:24, r:24, b:42, l:72};
+  var cW = W-pad.l-pad.r, cH = H-pad.t-pad.b;
+
+  var goalVal = isIncome ? (goal>0 ? Math.round(goal/12) : 0) : goal;
+  var allVals = values.concat(goalVal>0?[goalVal]:[]);
+  var maxV = Math.max.apply(null, allVals)*1.12 || 1;
+
+  function xOf(i){ return pad.l + (labels.length===1?cW/2:(i/(labels.length-1))*cW); }
+  function yOf(v){ return pad.t + cH - (v/maxV)*cH; }
+  function fmt(v){ return v>=1000000?(v/1000000).toFixed(2)+'M':v>=1000?(v/1000).toFixed(0)+'K':'$'+v; }
+
+  // Background grid
+  ctx.clearRect(0,0,W,H);
+  for (var g=0; g<=4; g++) {
+    var yg = pad.t+(g/4)*cH;
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad.l,yg); ctx.lineTo(W-pad.r,yg); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='10px Inter,sans-serif'; ctx.textAlign='right';
+    ctx.fillText('$'+fmt(Math.round(maxV-(g/4)*maxV)), pad.l-5, yg+4);
+  }
+
+  // Goal line
+  if (goalVal>0 &amp;&amp; goalVal<=maxV*1.02) {
+    var yGoal=yOf(goalVal);
+    ctx.save(); ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(pad.l,yGoal); ctx.lineTo(W-pad.r,yGoal); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+    ctx.fillStyle='#f59e0b'; ctx.font='10px Inter,sans-serif'; ctx.textAlign='right';
+    ctx.fillText('Goal $'+fmt(goalVal), W-pad.r, yGoal-4);
+  }
+
+  // Fill under line
+  var lineColor = isIncome ? '#22c55e' : '#4a90e2';
+  ctx.save(); ctx.globalAlpha=0.1; ctx.fillStyle=lineColor;
+  ctx.beginPath(); ctx.moveTo(xOf(0),yOf(values[0]));
+  values.forEach(function(v,i){ ctx.lineTo(xOf(i),yOf(v)); });
+  ctx.lineTo(xOf(values.length-1),pad.t+cH); ctx.lineTo(pad.l,pad.t+cH);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+
+  // Main line
+  ctx.strokeStyle=lineColor; ctx.lineWidth=2.5; ctx.lineJoin='round';
+  ctx.beginPath();
+  values.forEach(function(v,i){ i===0?ctx.moveTo(xOf(i),yOf(v)):ctx.lineTo(xOf(i),yOf(v)); });
+  ctx.stroke();
+
+  // Dots + tooltip values on hover (just dots for now)
+  values.forEach(function(v,i){
+    ctx.fillStyle=lineColor;
+    ctx.beginPath(); ctx.arc(xOf(i),yOf(v),3.5,0,Math.PI*2); ctx.fill();
+    // X-axis labels — show every Nth so they don't crowd
+    var every = Math.max(1, Math.ceil(labels.length/9));
+    if (i%every===0 || i===labels.length-1) {
+      ctx.fillStyle='rgba(255,255,255,0.38)'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='center';
+      ctx.fillText(labels[i], xOf(i), H-pad.b+14);
+    }
+  });
+
+  // Legend
+  ctx.fillStyle=lineColor; ctx.fillRect(pad.l,6,14,4);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='10px Inter,sans-serif'; ctx.textAlign='left';
+  ctx.fillText(isIncome?'Monthly Income':'Portfolio Value', pad.l+18, 12);
+  if (goalVal>0) {
+    ctx.fillStyle='#f59e0b'; ctx.fillRect(pad.l+120,6,14,4);
+    ctx.fillStyle='rgba(255,255,255,0.45)';
+    ctx.fillText(isIncome?'Monthly Goal':'Value Goal', pad.l+138, 12);
+  }
+}
+
+
+// ── TENANTS ────────────────────────────────────────────
+// ── Tenant tab switcher ────────────────────────────────────────────
+var _tenantTab = 'active';
+function setTenantTab(tab, btn) {
+  _tenantTab = tab;
+  document.querySelectorAll('.tenant-tab-btn').forEach(function(b){
+    b.style.background = b.dataset.tab === tab ? 'var(--navy)' : 'var(--bg-2)';
+    b.style.color = b.dataset.tab === tab ? '#fff' : 'var(--text-2)';
+  });
+  var as = document.getElementById('tenants-active-section');
+  var vs = document.getElementById('tenants-vacancies-section');
+  if (as) as.style.display = tab === 'active' ? '' : 'none';
+  if (vs) vs.style.display = tab === 'vacancies' ? '' : 'none';
+  if (tab === 'vacancies') renderTenantVacancies();
+}
+
+function renderTenantVacancies() {
+  var tbody = document.getElementById('tenants-vac-tbody'); if (!tbody) return;
+  var propF = (document.getElementById('tenants-prop-filter')||{value:'all'}).value;
+  var vacants = getAllVacancies().filter(function(v){ return propF==='all'||String(v.propId)===String(propF); });
+  if (!vacants.length) { tbody.innerHTML='<tr><td colspan=&quot;7&quot; style=&quot;text-align:center;padding:2rem;color:var(--text-3)&quot;>No vacancies</td></tr>'; return; }
+  tbody.innerHTML = vacants.map(function(v){
+    var sqft=v.sqft||0, psf=v.pricePerSqft||0;
+    var est=sqft&amp;&amp;psf?'$'+(sqft*psf).toLocaleString():v.rent?'$'+v.rent.toLocaleString():'—';
+    var days=v.vacantSince?Math.ceil((new Date()-new Date(v.vacantSince))/86400000):'—';
+    return '<tr><td>'+esc(v.propName||'')+'</td><td style=&quot;font-weight:600&quot;>'+esc(v.unit||v.suite||'')+'</td>'
+      +'<td>'+(sqft?sqft.toLocaleString()+'sf':'—')+'</td>'
+      +'<td>'+(psf?'$'+psf.toFixed(2)+'/sf':'—')+'</td>'
+      +'<td style=&quot;font-weight:600&quot;>'+est+'</td><td>'+days+'</td>'
+      +'<td><button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;assignVacancy(String('+v.id+'),String('+v.propId+'))&quot;>Assign</button></td></tr>';
+  }).join('');
+}
+
+function renderTenants() {
+  updateTenantsBadge();
+  var tbody = document.getElementById('tpm-tenants-tbody'); if (!tbody) return;
+  var propF = (document.getElementById('tenants-prop-filter')||{value:'all'}).value;
+  var tenants = getAllTenants().filter(function(t){ return propF==='all'||String(t.propId)===String(propF); });
+  tbody.innerHTML = '';
+  if (!tenants.length) {
+    tbody.innerHTML='<tr><td colspan=&quot;12&quot; style=&quot;text-align:center;padding:1.5rem;color:var(--text-3)&quot;>No tenants</td></tr>';
+    return;
+  }
+  tenants.forEach(function(t) {
+    var now = new Date();
+    var daysLeft = t.end ? Math.floor((new Date(t.end)-now)/86400000) : null;
+    var hasLease = !!(t.leaseLink || t.leaseParsed);
+    var leaseStatus = !hasLease
+      ? '<span style=&quot;color:var(--amber);font-size:0.72rem;font-weight:600&quot;>⚠ No Lease</span>'
+      : daysLeft===null ? '<span style=&quot;color:var(--amber);font-size:0.72rem;font-weight:600&quot;>⚠ No Dates</span>'
+      : daysLeft<0 ? '<span class=&quot;badge badge-em&quot;>Expired</span>'
+      : daysLeft<90 ? '<span class=&quot;badge badge-pend&quot;>Expiring Soon</span>'
+      : '<span class=&quot;badge badge-done&quot;>Active</span>';
+    var psf = (t.rent &amp;&amp; t.sqft) ? (t.rent/t.sqft).toFixed(2) : '—';
+    var cam = t.nnn ? '$'+(t.nnn||0).toLocaleString()+'/mo' : '—';
+    var hasLease = !!(t.leaseLink || t.leaseParsed);
+    // Build onclick strings safely
+    var oid = 'openLeaseSynopsis';
+    var oiu = 'openLeaseUpload';
+    var oetm = 'openTenantModal';
+    var tid = JSON.stringify(String(t.id));
+    var pid = JSON.stringify(String(t.propId));
+    var lBtn = hasLease
+      ? '<button class=&quot;btn btn-outline btn-sm&quot; style=&quot;color:var(--navy-light)&quot; onclick=&quot;event.stopPropagation();'+oid+'('+tid+','+pid+')&quot;>📋 Lease</button>'
+      : '<button class=&quot;btn btn-outline btn-sm&quot; style=&quot;color:var(--amber);border-color:rgba(180,83,9,0.3)&quot; onclick=&quot;event.stopPropagation();'+oiu+'('+tid+','+pid+')&quot;>📎 Add Lease</button>';
+    var editBtn = '<button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;event.stopPropagation();'+oetm+'('+tid+','+pid+')&quot;>Edit</button>';
+    var tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    (function(tid_c, pid_c){ tr.onclick = function(){ openLeaseSynopsis(tid_c, pid_c); }; })(String(t.id), String(t.propId));
+    tr.innerHTML = '<td><div style=&quot;font-weight:600&quot;>'+esc(t.business||'')+'</div>'
+      +'<div style=&quot;font-size:0.71rem;color:var(--text-3)&quot;>'+esc(t.email||'')+'</div></td>'
+      +'<td>'+esc(t.unit||t.suite||'')+'</td>'
+      +'<td>'+esc(t.propName||'')+'</td>'
+      +'<td style=&quot;font-weight:600;color:var(--navy-light)&quot;>$'+(t.rent||0).toLocaleString()+'</td>'
+      +'<td style=&quot;font-size:0.78rem;color:var(--text-3)&quot;>'+(t.sqft?t.sqft.toLocaleString()+'sf':'—')+'</td>'
+      +'<td style=&quot;font-size:0.78rem;color:var(--text-3)&quot;>'+psf+'</td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+fmtDate(t.start)+'</td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+fmtDate(t.end)+'</td>'
+      +'<td>'+leaseStatus+'</td>'
+      +'<td style=&quot;font-size:0.78rem;color:var(--text-3)&quot;>'+cam+'</td>'
+      +'<td>'+lBtn+'</td>'
+      +'<td>'+editBtn+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+// ── LEASES ─────────────────────────────────────────────
+function renderLeases() {
+  var tbody = document.getElementById('tpm-leases-tbody'); if (!tbody) return;
+  var now = new Date();
+  var tenants = getAllTenants().sort(function(a,b){ return new Date(a.end||'9999')-new Date(b.end||'9999'); });
+  tbody.innerHTML = tenants.length ? tenants.map(function(t){
+    var days = t.end ? Math.floor((new Date(t.end)-now)/86400000) : null;
+    var color = days===null?'var(--text-3)':days<0?'var(--red)':days<90?'var(--amber)':'var(--green-light)';
+    var status = days===null?'—':days<0?'<span class=&quot;badge badge-em&quot;>Expired</span>':days<90?'<span class=&quot;badge badge-pend&quot;>Expiring Soon</span>':'<span class=&quot;badge badge-done&quot;>Active</span>';
+    return '<tr><td style=&quot;font-weight:600&quot;>'+esc(t.business||'')+'</td><td>'+esc(t.unit||t.suite||'')+'</td><td>'+esc(t.propName||'')+'</td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+fmtDate(t.start)+'</td><td style=&quot;font-size:0.78rem&quot;>'+fmtDate(t.end)+'</td>'
+      +'<td style=&quot;font-weight:600;color:'+color+'&quot;>'+(days!==null?days+' days':'—')+'</td><td>'+status+'</td></tr>';
+  }).join('') : '<tr><td colspan=&quot;7&quot; style=&quot;text-align:center;padding:1.5rem;color:var(--text-3)&quot;>No tenants</td></tr>';
+}
+
+// ── RENTAL INCREASES ───────────────────────────────────
+function renderIncreases() {
+  var today = new Date();
+  var todayStr = today.toISOString().slice(0,10);
+  var rows = [];
+  getProperties().forEach(function(p){
+    (p.tenants||[]).forEach(function(t){
+      if (!t.isVacant &amp;&amp; t.increases) {
+        t.increases.forEach(function(inc, idx){
+          rows.push({ business:t.business, prop:p.name, unit:t.unit||t.suite||'', current:inc.current||t.rent||0, future:inc.future||0, date:inc.date, confirmed:inc.confirmed, propId:p.id, tenantId:t.id, incIdx:idx });
+        });
+      }
+    });
+  });
+  rows.sort(function(a,b){ return new Date(a.date)-new Date(b.date); });
+
+  var overdue=0, upcoming=0, confirmed=0;
+  rows.forEach(function(r){
+    var days = Math.floor((new Date(r.date)-today)/86400000);
+    if (r.confirmed) confirmed++;
+    else if (days < 0) overdue++;
+    else if (days <= 90) upcoming++;
+  });
+  setText('ri-overdue-count', overdue);
+  setText('ri-upcoming-count', upcoming);
+  setText('ri-confirmed-count', confirmed);
+
+  var makeRow = function(r){
+    var days = Math.floor((new Date(r.date)-today)/86400000);
+    var badge = r.confirmed ? '<span class=&quot;inc-ok&quot;>✓ Confirmed</span>' : days < 0 ? '<span class=&quot;inc-overdue&quot;>Overdue</span>' : '<span class=&quot;inc-soon&quot;>Pending</span>';
+    var confirmBtn = !r.confirmed ? '<button class=&quot;btn btn-green btn-sm&quot; onclick=&quot;confirmIncrease(\''+r.propId+'\',\''+r.tenantId+'\','+r.incIdx+')&quot;>Confirm</button>' : '';
+    return '<tr><td style=&quot;font-weight:600&quot;>'+esc(r.business)+'</td><td>'+esc(r.prop)+'</td><td>'+esc(r.unit)+'</td>'
+      +'<td>$'+(r.current||0).toLocaleString()+'</td><td style=&quot;font-weight:600;color:var(--green-light)&quot;>$'+(r.future||0).toLocaleString()+'</td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+fmtDate(r.date)+'</td><td>'+badge+' '+confirmBtn+'</td></tr>';
+  };
+
+  var upcoming_rows = rows.filter(function(r){ return !r.confirmed || Math.floor((new Date(r.date)-today)/86400000) < 0; });
+  var utbody = document.getElementById('ri-upcoming-tbody');
+  if (utbody) utbody.innerHTML = upcoming_rows.length ? upcoming_rows.map(makeRow).join('') : '<tr><td colspan=&quot;7&quot; style=&quot;text-align:center;padding:1rem;color:var(--text-3)&quot;>No upcoming increases</td></tr>';
+
+  var atbody = document.getElementById('ri-all-tbody');
+  if (atbody) atbody.innerHTML = rows.length ? rows.map(function(r){
+    var days = Math.floor((new Date(r.date)-today)/86400000);
+    var badge = r.confirmed ? '<span class=&quot;inc-ok&quot;>✓ Confirmed</span>' : days<0 ? '<span class=&quot;inc-overdue&quot;>Overdue</span>' : '<span class=&quot;inc-soon&quot;>Pending</span>';
+    return '<tr><td style=&quot;font-weight:600&quot;>'+esc(r.business)+'</td><td>'+esc(r.prop)+'</td>'
+      +'<td>$'+(r.current||0).toLocaleString()+'</td><td style=&quot;font-weight:600;color:var(--green-light)&quot;>$'+(r.future||0).toLocaleString()+'</td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+fmtDate(r.date)+'</td><td>'+badge+'</td></tr>';
+  }).join('') : '<tr><td colspan=&quot;6&quot; style=&quot;text-align:center;padding:1rem;color:var(--text-3)&quot;>No increases scheduled</td></tr>';
+}
+
+function confirmIncrease(propId, tenantId, incIdx) {
+  var app = getApp(); if (!app) return;
+  var prop = app.properties.find(function(p){ return String(p.id)===String(propId); });
+  if (!prop) return;
+  var tenant = (prop.tenants||[]).find(function(t){ return String(t.id)===String(tenantId); });
+  if (!tenant || !tenant.increases || !tenant.increases[incIdx]) return;
+  tenant.increases[incIdx].confirmed = true;
+  var inc = tenant.increases[incIdx];
+  tenant.rent = inc.future; // Update actual rent
+  saveToParent();
+  renderIncreases();
+  renderOverview();
+  tpmToast('✅','Increase confirmed — rent updated to $'+inc.future.toLocaleString());
+}
+
+// ── PAYMENTS ───────────────────────────────────────────
+function renderPayments() {
+  var tenants = getAllTenants();
+  var now = new Date();
+  var months = [];
+  for (var i = -5; i <= 1; i++) {
+    var d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    months.push({ year: d.getFullYear(), month: d.getMonth(), label: d.toLocaleDateString('en-US',{month:'short',year:'2-digit'}) });
+  }
+
+  var collected=0, outstanding=0, total=0;
+  tenants.forEach(function(t) {
+    total += t.rent||0;
+    var key = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    var pay = (t.payments||{})[key];
+    if (pay &amp;&amp; pay.status==='paid') collected += pay.amount||t.rent||0;
+    else outstanding += t.rent||0;
+  });
+  setText('pay-collected','$'+collected.toLocaleString());
+  setText('pay-outstanding','$'+outstanding.toLocaleString());
+  setText('pay-total','$'+total.toLocaleString());
+
+  var head = document.getElementById('pay-ledger-head');
+  var tbody = document.getElementById('pay-ledger-tbody');
+  if (!head || !tbody) return;
+
+  head.innerHTML = '<tr><th style=&quot;text-align:left;min-width:150px&quot;>Tenant</th><th>Property</th><th>Rent</th>'
+    + months.map(function(m){ var isCur=m.year===now.getFullYear()&amp;&amp;m.month===now.getMonth(); return '<th style=&quot;min-width:60px;'+(isCur?'background:var(--navy-pale);':'')+'&quot;>'+(isCur?'<strong>':'')+m.label+(isCur?'</strong>':'')+'</th>'; }).join('')
+    + '<th>YTD Paid</th></tr>';
+
+  tbody.innerHTML = tenants.map(function(t) {
+    var ytd = 0;
+    var cells = months.map(function(m) {
+      var key = m.year+'-'+String(m.month+1).padStart(2,'0');
+      var pay = (t.payments||{})[key];
+      var isFuture = new Date(m.year, m.month+1, 0) > now &amp;&amp; m.year===now.getFullYear() &amp;&amp; m.month > now.getMonth();
+      var isCur = m.year===now.getFullYear() &amp;&amp; m.month===now.getMonth();
+      if (pay &amp;&amp; pay.status==='paid') ytd += pay.amount||t.rent||0;
+      var icon = isFuture ? '—' : pay &amp;&amp; pay.status==='paid' ? '✅' : pay &amp;&amp; pay.status==='partial' ? '⚠️' : pay &amp;&amp; pay.status==='waived' ? '🟡' : '🔴';
+      var bg = isFuture ? '' : pay &amp;&amp; pay.status==='paid' ? '#16a34a18' : pay &amp;&amp; pay.status==='partial' ? '#d9770618' : pay &amp;&amp; pay.status==='waived' ? '#ca8a0418' : '#ef444418';
+      var cur_bg = isCur ? 'background:var(--navy-pale);' : '';
+      return '<td style=&quot;text-align:center;'+cur_bg+'background-color:'+bg+';cursor:'+(isFuture?'default':'pointer')+'&quot; onclick=&quot;'+(isFuture?'':'openPayModal(\''+t.id+'\',\''+t.propId+'\','+m.year+','+m.month+')')+'&quot; title=&quot;Click to record payment&quot;>'+icon+'</td>';
+    }).join('');
+    return '<tr><td style=&quot;cursor:pointer;font-weight:600&quot; onclick=&quot;openPayModal(\''+t.id+'\',\''+t.propId+'\',null,null)&quot;>'+esc(t.business||'')+'<div style=&quot;font-size:0.7rem;color:var(--text-3)&quot;>'+esc(t.contact||'')+'</div></td>'
+      +'<td style=&quot;font-size:0.78rem&quot;>'+esc(t.propName||'')+'</td>'
+      +'<td style=&quot;font-weight:600&quot;>$'+(t.rent||0).toLocaleString()+'</td>'
+      +cells
+      +'<td style=&quot;font-weight:600;color:var(--green-light)&quot;>$'+ytd.toLocaleString()+'</td></tr>';
+  }).join('') || '<tr><td colspan=&quot;10&quot; style=&quot;text-align:center;padding:2rem;color:var(--text-3)&quot;>No tenants</td></tr>';
+}
+
+function openPayModal(tenantId, propId, year, month) {
+  _payTenantId = tenantId;
+  var tenant = getAllTenants().find(function(t){ return String(t.id)===String(tenantId); });
+  if (!tenant) return;
+  var title = document.getElementById('pay-modal-title');
+  if (title) title.textContent = tenant.business + ' — Payment History';
+  _payMonthSel = (year !== null &amp;&amp; month !== null) ? { year:year, month:month } : null;
+
+  // Build stats
+  var statsEl = document.getElementById('pay-modal-stats');
+  var now = new Date();
+  var allPay = Object.entries(tenant.payments||{});
+  var paidCount = allPay.filter(function(e){ return e[1].status==='paid'; }).length;
+  var totalPaid = allPay.filter(function(e){ return e[1].status==='paid'; }).reduce(function(s,e){ return s+(e[1].amount||0); }, 0);
+  if (statsEl) {
+    statsEl.innerHTML = '<div class=&quot;tpm-stat green&quot;><div class=&quot;tpm-stat-label&quot;>Months Paid</div><div class=&quot;tpm-stat-val&quot;>'+paidCount+'</div></div>'
+      +'<div class=&quot;tpm-stat navy&quot;><div class=&quot;tpm-stat-label&quot;>Total Paid YTD</div><div class=&quot;tpm-stat-val&quot;>$'+totalPaid.toLocaleString()+'</div></div>'
+      +'<div class=&quot;tpm-stat amber&quot;><div class=&quot;tpm-stat-label&quot;>Monthly Rent</div><div class=&quot;tpm-stat-val&quot;>$'+(tenant.rent||0).toLocaleString()+'</div></div>';
+  }
+
+  // Build 12-month grid
+  var gridEl = document.getElementById('pay-modal-grid');
+  var months = [];
+  for (var i=-11; i<=1; i++){
+    var d = new Date(now.getFullYear(), now.getMonth()+i, 1);
+    months.push({ year:d.getFullYear(), month:d.getMonth(), label:d.toLocaleDateString('en-US',{month:'short',year:'numeric'}) });
+  }
+  if (gridEl) {
+    gridEl.innerHTML = '<div style=&quot;display:flex;flex-wrap:wrap;gap:0.4rem;&quot;>'
+      + months.map(function(m){
+        var key = m.year+'-'+String(m.month+1).padStart(2,'0');
+        var pay = (tenant.payments||{})[key];
+        var isFuture = new Date(m.year,m.month+1,0) > now &amp;&amp; !(m.year===now.getFullYear()&amp;&amp;m.month===now.getMonth());
+        var isSel = _payMonthSel &amp;&amp; _payMonthSel.year===m.year &amp;&amp; _payMonthSel.month===m.month;
+        var bg = isFuture?'background:var(--bg-3);border-color:var(--border);color:var(--text-3);cursor:default;' : pay&amp;&amp;pay.status==='paid'?'background:#16a34a18;border-color:#16a34a44;' : pay&amp;&amp;pay.status==='partial'?'background:#d9770618;border-color:#d9770644;' : 'background:#ef444418;border-color:#ef444444;';
+        var icon = isFuture?'—':pay&amp;&amp;pay.status==='paid'?'✅':pay&amp;&amp;pay.status==='partial'?'⚠️':pay&amp;&amp;pay.status==='waived'?'🟡':'🔴';
+        var sel = isSel?'box-shadow:0 0 0 3px var(--navy-light);':'';
+        return '<div style=&quot;'+bg+sel+'border:1px solid;border-radius:6px;padding:0.35rem 0.6rem;font-size:0.72rem;cursor:'+(isFuture?'default':'pointer')+';text-align:center;min-width:80px;&quot; onclick=&quot;'+(isFuture?'':'selectPayMonth(\''+tenantId+'\',\''+propId+'\','+m.year+','+m.month+')')+'&quot;>'
+          +'<div style=&quot;font-size:10px;color:var(--text-3);margin-bottom:2px&quot;>'+m.label+'</div>'
+          +'<div style=&quot;font-size:16px;&quot;>'+icon+'</div>'
+          +(pay&amp;&amp;pay.amount?'<div style=&quot;font-size:10px;color:var(--text-3)&quot;>$'+pay.amount.toLocaleString()+'</div>':'')
+          +'</div>';
+      }).join('')
+      + '</div>';
+  }
+
+  // Pre-fill record form if a month was clicked
+  if (_payMonthSel) {
+    selectPayMonth(tenantId, propId, _payMonthSel.year, _payMonthSel.month);
+  } else {
+    var formEl = document.getElementById('pay-record-form');
+    if (formEl) formEl.style.display = 'none';
+  }
+
+  openModal('modal-payment');
+}
+
+function selectPayMonth(tenantId, propId, year, month) {
+  _payTenantId = tenantId;
+  _payMonthSel = { year:year, month:month };
+  var tenant = getAllTenants().find(function(t){ return String(t.id)===String(tenantId); });
+  if (!tenant) return;
+  var key = year+'-'+String(month+1).padStart(2,'0');
+  var pay = (tenant.payments||{})[key];
+  var label = new Date(year, month, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  var formEl = document.getElementById('pay-record-form');
+  var labelEl = document.getElementById('pay-record-label');
+  if (labelEl) labelEl.textContent = 'Record Payment — ' + label;
+  setVal('pay-status-sel', pay ? pay.status : 'paid');
+  setVal('pay-amount-inp', pay ? pay.amount : tenant.rent||0);
+  setVal('pay-date-inp', pay ? pay.date||'' : new Date().toISOString().slice(0,10));
+  setVal('pay-note-inp', pay ? pay.note||'' : '');
+  if (formEl) formEl.style.display = 'block';
+  // Re-render grid with selection
+  if (document.getElementById('modal-payment').classList.contains('show')) {
+    openPayModal(tenantId, propId, year, month);
+  }
+}
+
+function savePaymentRecord() {
+  if (!_payTenantId || !_payMonthSel) return;
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var tenant = null;
+  app.properties.forEach(function(p){ (p.tenants||[]).forEach(function(t){ if(String(t.id)===String(_payTenantId)) tenant=t; }); });
+  if (!tenant) return;
+  if (!tenant.payments) tenant.payments = {};
+  var key = _payMonthSel.year+'-'+String(_payMonthSel.month+1).padStart(2,'0');
+  tenant.payments[key] = {
+    status: getVal('pay-status-sel'),
+    amount: parseFloat(getVal('pay-amount-inp'))||tenant.rent||0,
+    date: getVal('pay-date-inp'),
+    note: getVal('pay-note-inp')
+  };
+  saveToParent();
+  apexBroadcast('APEX_PAYMENT_UPDATE', { tenantId: _payTenantId, year:_payMonthSel.year, month:_payMonthSel.month, status: getVal('pay-status-sel') });
+  closeModal('modal-payment');
+  renderPayments();
+  tpmToast('✅','Payment recorded');
+  _payMonthSel = null;
+}
+
+function markAllPaidNow() {
+  var app = getApp(); if (!app) return;
+  var now = new Date();
+  var key = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  var count = 0;
+  app.properties.forEach(function(p){
+    (p.tenants||[]).forEach(function(t){
+      if (!t.isVacant) {
+        if (!t.payments) t.payments = {};
+        if ((t.payments[key]||{}).status !== 'paid') {
+          t.payments[key] = { status:'paid', amount:t.rent||0, date:now.toISOString().slice(0,10), note:'Bulk marked paid' };
+          count++;
+        }
+      }
+    });
+  });
+  saveToParent();
+  renderPayments();
+  tpmToast('✅', count + ' tenants marked paid for ' + now.toLocaleDateString('en-US',{month:'long',year:'numeric'}));
+}
+
+function exportPayCSV() {
+  var now = new Date();
+  var months = [];
+  for (var i=-5;i<=1;i++){ var d=new Date(now.getFullYear(),now.getMonth()+i,1); months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}); }
+  var header = ['Tenant','Property','Monthly Rent'].concat(months.map(function(m){return m.label;})).join(',');
+  var rows = getAllTenants().map(function(t){
+    var row = ['&quot;'+esc(t.business||'')+'&quot;','&quot;'+esc(t.propName||'')+'&quot;',t.rent||0];
+    months.forEach(function(m){
+      var key=m.year+'-'+String(m.month+1).padStart(2,'0');
+      var pay=(t.payments||{})[key];
+      row.push(pay?pay.status==='paid'?pay.amount||t.rent:pay.status:'unpaid');
+    });
+    return row.join(',');
+  });
+  var csv = header+'\n'+rows.join('\n');
+  var a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = 'payments-'+now.toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ── VACANCIES ──────────────────────────────────────────
+function renderVacancies() {
+  var tbody = document.getElementById('vac-tbody'); if (!tbody) return;
+  var propF = (document.getElementById('vac-prop-filter')||{value:'all'}).value;
+  var vacants = getAllVacancies().filter(function(v){ return propF==='all'||String(v.propId)===String(propF); });
+  tbody.innerHTML = vacants.length ? vacants.map(function(v){
+    var sqft = v.sqft||0, psf = v.pricePerSqft||0;
+    var est = sqft &amp;&amp; psf ? '$'+(sqft*psf).toLocaleString() : v.rent ? '$'+v.rent.toLocaleString() : '—';
+    var days = v.vacantSince ? Math.ceil((new Date()-new Date(v.vacantSince))/86400000) : '—';
+    return '<tr><td>'+esc(v.propName||'')+'</td><td style=&quot;font-weight:600&quot;>'+esc(v.unit||v.suite||'')+'</td>'
+      +'<td>'+(sqft?sqft.toLocaleString()+'sf':'—')+'</td>'
+      +'<td>'+(psf?'$'+psf.toFixed(2)+'/sf':'—')+'</td>'
+      +'<td style=&quot;font-weight:600&quot;>'+est+'</td><td>'+days+'</td>'
+      +'<td><button class=&quot;btn btn-outline btn-sm&quot; onclick=&quot;assignVacancy(\''+v.id+'\',\''+v.propId+'\')&quot;>Assign Tenant</button></td></tr>';
+  }).join('') : '<tr><td colspan=&quot;7&quot; style=&quot;text-align:center;padding:2rem;color:var(--text-3)&quot;>No vacancies</td></tr>';
+}
+
+function openVacancyModal() {
+  var sel = document.getElementById('vac-prop');
+  sel.innerHTML = getProperties().map(function(p){ return '<option value=&quot;'+p.id+'&quot;>'+esc(p.name)+'</option>'; }).join('');
+  ['vac-unit','vac-sqft','vac-psf','vac-days'].forEach(function(id){ setVal(id,''); });
+  openModal('modal-vacancy');
+}
+
+function saveVacancy() {
+  var unit = getVal('vac-unit'); if (!unit) { tpmToast('⚠️','Unit required'); return; }
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var propId = parseInt(getVal('vac-prop'))||getVal('vac-prop');
+  var prop = app.properties.find(function(p){ return String(p.id)===String(propId); });
+  if (!prop) { tpmToast('⚠️','Property not found'); return; }
+  var days = parseInt(getVal('vac-days'))||0;
+  var vacantSince = days > 0 ? new Date(Date.now()-days*86400000).toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+  prop.tenants.push({ id:Date.now(), unit:unit, sqft:parseInt(getVal('vac-sqft'))||0, pricePerSqft:parseFloat(getVal('vac-psf'))||0, vacantSince:vacantSince, isVacant:true, business:'', contact:'', payments:{} });
+  saveToParent();
+  closeModal('modal-vacancy');
+  apexBroadcast('APEX_VACANCY_ADDED', { propId:propId, unit:unit });
+  tpmToast('✅','Vacancy added — synced to PM &amp; Leasing tab');
+}
+
+function assignVacancy(tenantId, propId) {
+  openTenantModal(tenantId, propId);
+}
+
+// ── ACTIVITY FEED ─────────────────────────────────────────
+var _feedFilter = 'all';
+
+function filterFeed(type, btn) {
+  _feedFilter = type;
+  document.querySelectorAll('#feed-filter-btns .btn').forEach(function(b){ b.classList.remove('active-filter'); });
+  if (btn) btn.classList.add('active-filter');
+  renderFeed();
+}
+
+function renderFeed() {
+  var el = document.getElementById('tpm-feed-list'); if (!el) return;
+  var events = buildFeedEvents();
+  if (_feedFilter !== 'all') {
+    events = events.filter(function(e){ return e.type === _feedFilter; });
+  }
+  if (!events.length) {
+    el.innerHTML = '<div style=&quot;text-align:center;padding:3rem;color:var(--text-3);&quot;>No activity yet</div>';
+    return;
+  }
+  el.innerHTML = '';
+  events.forEach(function(ev) {
+    var iconMap = { issue:'🔧', payment:'💳', tenant:'👥', lease:'📄', vacancy:'🏠', increase:'📈' };
+    var colorMap = { issue:'var(--amber)', payment:'var(--green-light)', tenant:'var(--navy-light)', lease:'var(--navy-light)', vacancy:'var(--text-3)', increase:'var(--amber)' };
+    var icon = iconMap[ev.type] || '📋';
+    var color = colorMap[ev.type] || 'var(--border)';
+    var card = document.createElement('div');
+    card.style.cssText = 'display:flex;gap:0.85rem;padding:0.75rem 1rem;background:var(--bg-2);border:1px solid var(--border);border-left:3px solid '+color+';border-radius:var(--r);margin-bottom:0.4rem;align-items:flex-start;';
+    card.innerHTML = '<div style=&quot;font-size:1.1rem;flex-shrink:0;margin-top:1px;&quot;>'+icon+'</div>'
+      +'<div style=&quot;flex:1;min-width:0;&quot;>'
+        +'<div style=&quot;font-size:0.84rem;font-weight:600;color:var(--text);margin-bottom:0.1rem;&quot;>'+esc(ev.title)+'</div>'
+        +'<div style=&quot;font-size:0.75rem;color:var(--text-3);&quot;>'+esc(ev.sub||'')+'</div>'
+      +'</div>'
+      +'<div style=&quot;font-size:0.7rem;color:var(--text-3);flex-shrink:0;white-space:nowrap;&quot;>'+esc(ev.date||'')+'</div>';
+    el.appendChild(card);
+  });
+}
+
+function buildFeedEvents() {
+  var events = [];
+  var props = getProperties();
+  var issues = getIssues();
+  var now = new Date();
+
+  // Issues
+  issues.forEach(function(i) {
+    if (i.dateReported) {
+      events.push({ type:'issue', date:i.dateReported, title:(i.isNew?'🆕 New: ':'')+i.name, sub:(i.business||'')+(i.building?' · '+i.building:'')+(i.source==='tenant-portal'?' · via Tenant Portal':''), ts: new Date(i.dateReported+'T00:00:00').getTime() });
+    }
+    if (i.solvedDate) {
+      events.push({ type:'issue', date:i.solvedDate, title:'✓ Resolved: '+i.name, sub:(i.business||'')+(i.building?' · '+i.building:''), ts: new Date(i.solvedDate+'T00:00:00').getTime() });
+    }
+    (i.updates||[]).forEach(function(u) {
+      if (u &amp;&amp; u.text) {
+        events.push({ type:'issue', date:i.lastActivity||i.dateReported||'', title:'Note on: '+i.name, sub:String(u.text).slice(0,80), ts: new Date((i.lastActivity||i.dateReported||'2000-01-01')+'T00:00:00').getTime() });
+      }
+    });
+  });
+
+  // Tenants + payments + lease events
+  props.forEach(function(p) {
+    (p.tenants||[]).forEach(function(t) {
+      if (t.isVacant) {
+        if (t.vacantSince) events.push({ type:'vacancy', date:t.vacantSince, title:'Vacancy listed: '+(t.unit||t.suite||'Unit'), sub:p.name, ts: new Date(t.vacantSince+'T00:00:00').getTime() });
+        return;
+      }
+      // Tenant add (use lease start as proxy)
+      if (t.start) {
+        events.push({ type:'tenant', date:t.start, title:'Lease started: '+(t.business||''), sub:p.name+(t.unit?' · '+(t.unit):''), ts: new Date(t.start+'T00:00:00').getTime() });
+      }
+      // Lease expiry notices
+      if (t.end) {
+        var days = Math.floor((new Date(t.end) - now) / 86400000);
+        if (days >= 0 &amp;&amp; days <= 90) {
+          events.push({ type:'lease', date:t.end, title:'Lease expiring: '+(t.business||''), sub:p.name+' · '+days+' days left', ts: new Date(t.end+'T00:00:00').getTime() });
+        }
+      }
+      // Payments recorded
+      Object.entries(t.payments||{}).forEach(function(entry) {
+        var key = entry[0], pay = entry[1];
+        if (pay &amp;&amp; pay.date &amp;&amp; pay.status) {
+          var statusIcon = pay.status==='paid'?'✅':pay.status==='partial'?'⚠️':'🔴';
+          events.push({ type:'payment', date:pay.date, title:statusIcon+' Payment '+(pay.status)+': '+(t.business||''), sub:p.name+' · $'+((pay.amount||t.rent||0).toLocaleString())+' · '+(key), ts: new Date(pay.date+'T00:00:00').getTime() });
+        }
+      });
+      // Rental increases confirmed
+      (t.increases||[]).forEach(function(inc) {
+        if (inc.confirmed &amp;&amp; inc.date) {
+          events.push({ type:'increase', date:inc.date, title:'Increase confirmed: '+(t.business||''), sub:p.name+' · $'+((inc.current||0).toLocaleString())+' → $'+((inc.future||0).toLocaleString()), ts: new Date(inc.date+'T00:00:00').getTime() });
+        }
+      });
+      // Portal invite
+      if (t.portalInviteSent) {
+        events.push({ type:'tenant', date:t.portalInviteSent, title:'Portal invite sent: '+(t.business||''), sub:(t.email||'')+'  · '+p.name, ts: new Date(t.portalInviteSent+'T00:00:00').getTime() });
+      }
+    });
+  });
+
+  // Sort newest first
+  events.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  return events.slice(0, 100); // cap at 100 items
+}
+
+// ── BROADCAST ──────────────────────────────────────────
+function selectCh(ch, btn) {
+  _bcChannel = ch;
+  document.querySelectorAll('#tpm-panel-broadcast .btn').forEach(function(b){ b.classList.remove('active-filter'); });
+  if (btn) btn.classList.add('active-filter');
+  var subj = document.getElementById('bc-subject-wrap');
+  var titleEl = document.getElementById('bc-compose-title');
+  if (subj) subj.style.display = ch==='email'?'block':'none';
+  if (titleEl) titleEl.textContent = ch==='email'?'Compose Email':'Compose SMS';
+}
+
+function selectRecip(mode, btn) {
+  _bcRecip = mode;
+  document.querySelectorAll('#tpm-panel-broadcast .btn').forEach(function(b){
+    if (b.onclick &amp;&amp; b.onclick.toString().includes('selectRecip')) b.classList.remove('active-filter');
+  });
+  if (btn) btn.classList.add('active-filter');
+  var pp = document.getElementById('bc-prop-wrap');
+  if (pp) pp.style.display = mode==='property'?'block':'none';
+  var rc = document.getElementById('bc-recip-count');
+  if (rc) rc.textContent = mode==='all' ? 'Sending to all '+getAllTenants().length+' tenants' : 'Sending to selected property';
+}
+
+function populateBroadcast() {
+  var sel = document.getElementById('bc-prop-select');
+  if (sel) sel.innerHTML = getProperties().map(function(p){ return '<option value=&quot;'+p.id+'&quot;>'+esc(p.name)+'</option>'; }).join('');
+}
+
+function sendBc() {
+  var body = getVal('bc-body'); if (!body) { tpmToast('⚠️','Message required'); return; }
+  setVal('bc-body',''); setVal('bc-subject','');
+  tpmToast('✅','Broadcast sent to '+(_bcRecip==='all'?'all tenants':'selected property'));
+}
+
+// ── LEASE UPLOAD + AI PARSE ───────────────────────────────────────
+var _leaseUploadTenantId = null;
+var _leaseUploadPropId = null;
+var _synopsisTenantId = null;
+var _synopsisPropId = null;
+
+function openLeaseUpload(tenantId, propId) {
+  _leaseUploadTenantId = tenantId;
+  _leaseUploadPropId = propId;
+  var tenant = getAllTenants(true).find(function(t){ return String(t.id)===String(tenantId); });
+  var nameEl = document.getElementById('lease-upload-tenant-name');
+  if (nameEl) nameEl.textContent = tenant ? tenant.business : '';
+  setVal('lease-url-input',''); setVal('lease-text-input','');
+  var fi = document.getElementById('lease-file-input'); if(fi) fi.value='';
+  var ps = document.getElementById('lease-parse-status'); if(ps) ps.style.display='none';
+  openModal('modal-lease-upload');
+}
+
+async function parseLease() {
+  if (!_leaseUploadTenantId) return;
+  var app = getApp(); if (!app) { tpmToast('⚠️','Not connected to PM'); return; }
+  var leaseText = getVal('lease-text-input').trim();
+  var leaseUrl = getVal('lease-url-input').trim();
+  var fileInput = document.getElementById('lease-file-input');
+  var hasFile = fileInput &amp;&amp; fileInput.files &amp;&amp; fileInput.files.length > 0;
+
+  if (!leaseText &amp;&amp; !leaseUrl &amp;&amp; !hasFile) { tpmToast('⚠️','Please provide lease text, a URL, or upload a file'); return; }
+
+  var status = document.getElementById('lease-parse-status');
+  if (status) status.style.display='block';
+
+  try {
+    // If file uploaded, read as text
+    if (hasFile &amp;&amp; !leaseText) {
+      leaseText = await new Promise(function(res) {
+        var reader = new FileReader();
+        reader.onload = function(e) { res(e.target.result); };
+        reader.readAsText(fileInput.files[0]);
+      });
+    }
+
+    var promptLines = [
+      'You are a commercial real estate attorney. Parse this lease and return ONLY a JSON object (no markdown, no backticks) with these exact fields:',
+      '{',
+      '  &quot;tenantName&quot;: string,',
+      '  &quot;propertyAddress&quot;: string,',
+      '  &quot;leaseStart&quot;: &quot;YYYY-MM-DD&quot;,',
+      '  &quot;leaseEnd&quot;: &quot;YYYY-MM-DD&quot;,',
+      '  &quot;baseRent&quot;: number,',
+      '  &quot;sqft&quot;: number,',
+      '  &quot;leaseType&quot;: &quot;NNN|Gross|Modified Gross|Full Service&quot;,',
+      '  &quot;rentEscalations&quot;: [{&quot;date&quot;:&quot;YYYY-MM-DD&quot;,&quot;future&quot;:number}],',
+      '  &quot;cam&quot;: {&quot;monthly&quot;:number,&quot;description&quot;:string},',
+      '  &quot;taxes&quot;: {&quot;responsible&quot;:&quot;tenant|landlord|shared&quot;,&quot;description&quot;:string},',
+      '  &quot;utilities&quot;: {&quot;electricity&quot;:&quot;tenant|landlord&quot;,&quot;water&quot;:&quot;tenant|landlord&quot;,&quot;gas&quot;:&quot;tenant|landlord&quot;,&quot;trash&quot;:&quot;tenant|landlord&quot;,&quot;hvac&quot;:&quot;tenant|landlord&quot;},',
+      '  &quot;insurance&quot;: {&quot;liabilityRequired&quot;:number,&quot;tenantResponsible&quot;:boolean},',
+      '  &quot;renewalOptions&quot;: [{&quot;periods&quot;:number,&quot;length&quot;:string,&quot;notice&quot;:string,&quot;terms&quot;:string}],',
+      '  &quot;terminationProvisions&quot;: string,',
+      '  &quot;landlordResponsibilities&quot;: [string],',
+      '  &quot;tenantResponsibilities&quot;: [string],',
+      '  &quot;specialProvisions&quot;: string,',
+      '  &quot;securityDeposit&quot;: number,',
+      '  &quot;guarantor&quot;: string,',
+      '  &quot;importantDates&quot;: [{&quot;label&quot;:string,&quot;date&quot;:&quot;YYYY-MM-DD&quot;,&quot;notes&quot;:string}]',
+      '}',
+      '',
+      'LEASE TEXT:',
+      (leaseText || ('Lease URL: ' + leaseUrl)).slice(0, 12000)
+    ];
+    var prompt = promptLines.join('\n');
+
+    var response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    var data = await response.json();
+    var raw = (data.content &amp;&amp; data.content[0] &amp;&amp; data.content[0].text) || '';
+    // Strip any markdown fences
+    raw = raw.replace(/```json/g,'').replace(/```/g,'').trim();
+    var parsed = JSON.parse(raw);
+
+    // Store on tenant
+    var tenant = null;
+    app.properties.forEach(function(p){ (p.tenants||[]).forEach(function(t){ if(String(t.id)===String(_leaseUploadTenantId)) tenant=t; }); });
+    if (tenant) {
+      tenant.leaseParsed = parsed;
+      tenant.leaseLink = leaseUrl || (hasFile ? fileInput.files[0].name : '');
+      // Sync key fields back to tenant
+      if (parsed.leaseStart) tenant.start = parsed.leaseStart;
+      if (parsed.leaseEnd) tenant.end = parsed.leaseEnd;
+      if (parsed.baseRent) tenant.rent = parsed.baseRent;
+      if (parsed.sqft) tenant.sqft = parsed.sqft;
+      if (parsed.cam &amp;&amp; parsed.cam.monthly) tenant.nnn = parsed.cam.monthly;
+      if (parsed.rentEscalations &amp;&amp; parsed.rentEscalations.length) {
+        tenant.increases = parsed.rentEscalations.map(function(e){ return {date:e.date, current:tenant.rent, future:e.type==='percent'?(tenant.rent*(1+e.percent/100)).toFixed(0)*1:e.amount, source:'lease'}; });
+      }
+    }
+    saveToParent();
+    if (status) status.style.display='none';
+    closeModal('modal-lease-upload');
+    renderTenants();
+    renderOverview();
+    tpmToast('✅','Lease parsed and saved — key data synced to tenant profile');
+    // Open synopsis immediately
+    setTimeout(function(){ openLeaseSynopsis(_leaseUploadTenantId, _leaseUploadPropId); }, 300);
+
+  } catch(err) {
+    if (status) { status.style.display='block'; status.textContent='❌ Parse error: '+err.message; }
+    tpmToast('⚠️','Lease parse failed: '+err.message);
+  }
+}
+
+function openLeaseSynopsis(tenantId, propId) {
+  _synopsisTenantId = tenantId;
+  _synopsisPropId = propId;
+  var tenant = getAllTenants(true).find(function(t){ return String(t.id)===String(tenantId); });
+  if (!tenant) return;
+  var nameEl = document.getElementById('synopsis-tenant-name');
+  if (nameEl) nameEl.textContent = tenant.business||'';
+  var body = document.getElementById('synopsis-body');
+  if (!body) return;
+
+  if (!tenant.leaseParsed &amp;&amp; !tenant.leaseLink) {
+        body.innerHTML = '<div style=&quot;text-align:center;padding:2rem;color:var(--text-3);&quot;>'
+      +'<div style=&quot;font-size:2rem;margin-bottom:0.75rem;&quot;>📄</div>'
+      +'<div style=&quot;font-size:0.9rem;font-weight:600;margin-bottom:0.5rem&quot;>No lease attached</div>'
+      +'<div style=&quot;font-size:0.8rem;margin-bottom:1rem;&quot;>Upload and parse the lease to see a full synopsis.</div>'
+      +'<button class=&quot;btn btn-navy&quot; id=&quot;no-lease-upload-btn&quot;>📎 Upload Lease</button>'
+      +'</div>';
+    setTimeout(function(){
+      var btn = document.getElementById('no-lease-upload-btn');
+      if (btn) btn.onclick = function(){ closeModal('modal-lease-synopsis'); openLeaseUpload(String(tenantId), String(propId)); };
+    }, 50);
+    openModal('modal-lease-synopsis');
+    return;
+  }
+
+  var lp = tenant.leaseParsed || {};
+  var now = new Date();
+  var html = '';
+
+  // Key terms grid
+  html += '<div style=&quot;display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.25rem;&quot;>';
+  var kv = function(label, val, color) {
+    return '<div style=&quot;background:var(--bg-3);border-radius:var(--r-sm);padding:0.75rem 1rem;&quot;>'
+      +'<div style=&quot;font-size:0.65rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.3rem;&quot;>'+label+'</div>'
+      +'<div style=&quot;font-size:0.95rem;font-weight:600;color:'+(color||'var(--text)')+'&quot;>'+val+'</div>'
+      +'</div>';
+  };
+  html += kv('Monthly Rent', '$'+(tenant.rent||lp.baseRent||0).toLocaleString(), 'var(--navy-light)');
+  html += kv('Lease Type', lp.leaseType||'—');
+  html += kv('Sqft', (tenant.sqft||lp.sqft||0).toLocaleString()+'sf');
+  html += kv('Lease Start', fmtDate(tenant.start||lp.leaseStart));
+  html += kv('Lease End', fmtDate(tenant.end||lp.leaseEnd));
+  var daysLeft = (tenant.end||lp.leaseEnd) ? Math.floor((new Date(tenant.end||lp.leaseEnd)-now)/86400000) : null;
+  html += kv('Days Remaining', daysLeft!==null ? daysLeft+' days' : '—', daysLeft!==null&amp;&amp;daysLeft<90?'var(--red)':'var(--green-light)');
+  html += '</div>';
+
+  body.innerHTML = html;
+  openModal('modal-lease-synopsis');
+}
+
+</script>
+</body>
+</html>"</iframe>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lease Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1F6FD8;--green:#0EAD69;--red:#DC2626;--bg:#F9FAFB;--white:#FFFFFF;--border:#E5E7EB;--text:#111827;--muted:#6B7280;--shadow:0 1px 3px rgba(0,0,0,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.page{padding:24px 28px;max-width:1200px}
+h1{font-size:22px;font-weight:700;margin-bottom:4px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px}
+.tab{padding:10px 18px;cursor:pointer;color:var(--muted);font-weight:500;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.tab-pane{display:none}.tab-pane.active{display:block}
+.card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input,select,textarea{padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;background:var(--white);color:var(--text);width:100%;transition:.15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,111,216,.1)}
+textarea{resize:vertical;min-height:80px}
+.full{grid-column:1/-1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1558b0}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#0a8f57}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#b91c1c}
+.btn-ghost{background:var(--bg);border:1px solid var(--border);color:var(--text)}.btn-ghost:hover{background:#f3f4f6}
+.btn-sm{padding:5px 10px;font-size:12px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.placeholders{background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px 16px;font-size:11px;line-height:2.2}
+.placeholders strong{color:var(--blue);display:block;margin-top:8px;margin-bottom:2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.placeholders strong:first-child{margin-top:0}
+code{background:#dbeafe;padding:1px 6px;border-radius:3px;font-size:11px;font-family:monospace;cursor:pointer;display:inline-block;margin:1px 2px;border:1px solid #bfdbfe}.code:hover{background:#bfdbfe}
+.table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f8fafc;padding:10px 12px;text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+tbody td{padding:10px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}tbody tr:hover{background:#fafafa}
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:16px}
+.unit-card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:16px}
+.unit-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.unit-card-title{font-weight:700;font-size:14px}.unit-card-sub{font-size:11px;color:var(--muted)}
+.unit-detail{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f3f4f6}.unit-detail:last-child{border-bottom:none}
+.unit-detail span:last-child{font-weight:600;color:var(--text)}
+.doc-banner{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px}
+.doc-banner-icon{font-size:20px}.doc-banner-title{font-weight:600;font-size:13px}.doc-banner-sub{font-size:11px;color:var(--muted)}
+.section-sep{grid-column:1/-1;border-top:1px solid var(--border);padding-top:14px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+#toast{position:fixed;bottom:20px;right:20px;background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+.empty-state{text-align:center;padding:40px;color:var(--muted)}
+.empty-state .icon{font-size:32px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="doc-banner">
+    <div class="doc-banner-icon">📄</div>
+    <div style="flex:1">
+      <div class="doc-banner-title">CREG Standard Lease Template — Google Doc</div>
+      <div class="doc-banner-sub">Master reference document for all commercial leases</div>
+    </div>
+    <a href="https://docs.google.com/document/d/100nVYIDFBISGsY4vz3kZZz6bc4824KZn_OfIjwqT30c/edit?usp=sharing"
+       target="_blank" class="btn btn-ghost btn-sm">📝 Open in Google Docs</a>
+  </div>
+
+  <div class="topbar">
+    <div>
+      <h1>📋 Lease Generator</h1>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">Build unit templates, generate leases, and manage agreements</div>
+    </div>
+    <span id="sync-badge" style="font-size:11px;color:var(--muted)"></span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="master">📄 Master Template</div>
+    <div class="tab" data-tab="units">🏢 Unit Templates</div>
+    <div class="tab" data-tab="generate">⚡ Generate Lease</div>
+    <div class="tab" data-tab="generated">📁 All Leases</div>
+  </div>
+
+  <!-- MASTER TEMPLATE -->
+  <div class="tab-pane active" id="pane-master">
+    <div style="display:grid;grid-template-columns:1fr 270px;gap:20px;align-items:start">
+      <div class="card">
+        <div class="card-title">Master Lease Template</div>
+        <div class="form-group">
+          <label>Template Text — click placeholders on the right to insert</label>
+          <textarea id="master-template-text" style="min-height:520px;font-family:monospace;font-size:12px;line-height:1.7"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="saveMasterTemplate()">💾 Save Template</button>
+        </div>
+      </div>
+      <div class="card" style="position:sticky;top:16px">
+        <div class="card-title">Placeholders</div>
+        <div class="placeholders">
+          <strong>Building</strong>
+          <code onclick="insertPH(this)">{BuildingName}</code>
+          <code onclick="insertPH(this)">{BuildingAddress}</code>
+          <code onclick="insertPH(this)">{UnitSize}</code>
+          <code onclick="insertPH(this)">{UnitNumber}</code>
+          <strong>Tenant</strong>
+          <code onclick="insertPH(this)">{{TenantName}}</code>
+          <code onclick="insertPH(this)">{{TenantTradeName}}</code>
+          <code onclick="insertPH(this)">{{TenantEmail}}</code>
+          <code onclick="insertPH(this)">{{TenantPhone}}</code>
+          <code onclick="insertPH(this)">{{TenantAddress}}</code>
+          <strong>Lease Terms</strong>
+          <code onclick="insertPH(this)">{{LeaseDate}}</code>
+          <code onclick="insertPH(this)">{{CommencementDate}}</code>
+          <code onclick="insertPH(this)">{{LeaseExpirationDate}}</code>
+          <code onclick="insertPH(this)">{{LeaseTerm}}</code>
+          <code onclick="insertPH(this)">{SecurityDeposit}</code>
+          <code onclick="insertPH(this)">{{BusinessType}}</code>
+          <code onclick="insertPH(this)">{{NumberofOptions}}</code>
+          <code onclick="insertPH(this)">{{LengthofOptions}}</code>
+          <code onclick="insertPH(this)">{{EnterState}}</code>
+          <strong>Financial</strong>
+          <code onclick="insertPH(this)">{{PricePSF}}</code>
+          <code onclick="insertPH(this)">{{BaseRentY1}}</code>
+          <code onclick="insertPH(this)">{{NNNCam}}</code>
+          <code onclick="insertPH(this)">{{Escalation}}</code>
+          <code onclick="insertPH(this)">{{PremisesAddress}}</code>
+          <strong>Landlord</strong>
+          <code onclick="insertPH(this)">{{LandlordLegalName}}</code>
+          <code onclick="insertPH(this)">{{LandlordName}}</code>
+          <code onclick="insertPH(this)">{{LandlordAddress}}</code>
+          <code onclick="insertPH(this)">{{LandlordLocation}}</code>
+          <code onclick="insertPH(this)">{{LandlordEmail}}</code>
+          <strong>Guarantor</strong>
+          <code onclick="insertPH(this)">{{GuarantorName}}</code>
+          <code onclick="insertPH(this)">{{GuarantorAddress}}</code>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">💡 Click to insert at cursor</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIT TEMPLATES -->
+  <div class="tab-pane" id="pane-units">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">Unit Templates</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddUnit()">+ Add Unit</button>
+      </div>
+      <div class="unit-grid" id="unit-cards"></div>
+      <div class="empty-state" id="unit-empty" style="display:none"><div class="icon">🏢</div><div>No unit templates yet. Click "Add Unit" to create one.</div></div>
+    </div>
+    <div class="card" id="unit-form-card" style="display:none">
+      <div class="card-title" id="unit-form-title">Add Unit Template</div>
+      <input type="hidden" id="unit-edit-idx">
+      <div class="form-grid-3">
+        <div class="form-group"><label>Unit Name / Number</label><input type="text" id="u-name" placeholder="Unit A / Suite 101"></div>
+        <div class="form-group"><label>Building</label><input type="text" id="u-building" placeholder="Fox Plaza"></div>
+        <div class="form-group"><label>Unit Address</label><input type="text" id="u-address" placeholder="316 Washington St, Unit A"></div>
+        <div class="form-group"><label>Size (sq ft)</label><input type="number" id="u-sqft" placeholder="2000"></div>
+        <div class="form-group"><label>Price Per Sq Ft ($/yr)</label><input type="number" id="u-psf" step="0.01" placeholder="28.50"></div>
+        <div class="form-group"><label>Base Rent / Mo ($)</label><input type="number" id="u-rent" step="0.01" placeholder="4750"></div>
+        <div class="form-group"><label>NNN / CAM / Mo ($)</label><input type="number" id="u-nnn" step="0.01" placeholder="800"></div>
+        <div class="form-group"><label>Security Deposit ($)</label><input type="number" id="u-deposit" placeholder="14000"></div>
+        <div class="form-group"><label>Annual Escalation (%)</label><input type="number" id="u-esc" value="3.14" step="0.01"></div>
+        <div class="form-group"><label>Lease Term (months)</label><input type="number" id="u-term" value="60"></div>
+        <div class="form-group"><label>Renewal Options (#)</label><input type="number" id="u-opts" value="2"></div>
+        <div class="form-group"><label>Option Length (yrs)</label><input type="number" id="u-optlen" value="5"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeUnitForm()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveUnit()">Save Unit Template</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATE LEASE -->
+  <div class="tab-pane" id="pane-generate">
+    <div class="card">
+      <div class="card-title">Generate New Lease</div>
+      <div class="form-grid-3">
+        <div class="form-group"><label>Unit Template (optional)</label>
+          <select id="gen-unit" onchange="prefillUnit()"><option value="">-- Select to pre-fill --</option></select>
+        </div>
+        <div class="form-group"><label>Lease Date</label><input type="date" id="gen-date"></div>
+        <div class="form-group"><label>Commencement Date</label><input type="date" id="gen-start"></div>
+        <div class="form-group"><label>Expiration Date</label><input type="date" id="gen-end"></div>
+        <div class="form-group"><label>Lease Term (months)</label><input type="number" id="gen-term" value="60"></div>
+        <div class="form-group"><label>State</label><input type="text" id="gen-state" placeholder="Massachusetts"></div>
+
+        <div class="section-sep">Tenant</div>
+        <div class="form-group"><label>Tenant Legal Name</label><input type="text" id="gen-tenant-name" placeholder="ACME Corp LLC"></div>
+        <div class="form-group"><label>Trade Name (DBA)</label><input type="text" id="gen-trade"></div>
+        <div class="form-group"><label>Business Type</label><input type="text" id="gen-biztype" placeholder="Retail / Restaurant"></div>
+        <div class="form-group" style="grid-column:span 2"><label>Tenant Address</label><input type="text" id="gen-tenant-addr"></div>
+        <div class="form-group"><label>Tenant Email</label><input type="email" id="gen-tenant-email"></div>
+        <div class="form-group"><label>Tenant Phone</label><input type="tel" id="gen-tenant-phone"></div>
+
+        <div class="section-sep">Guarantor</div>
+        <div class="form-group"><label>Guarantor Name</label><input type="text" id="gen-gname"></div>
+        <div class="form-group" style="grid-column:span 2"><label>Guarantor Address</label><input type="text" id="gen-gaddr"></div>
+
+        <div class="section-sep">Premises</div>
+        <div class="form-group" style="grid-column:span 2"><label>Premises Address</label><input type="text" id="gen-prem-addr"></div>
+        <div class="form-group"><label>Unit Number</label><input type="text" id="gen-unit-num"></div>
+        <div class="form-group"><label>Unit Size (sq ft)</label><input type="number" id="gen-sqft"></div>
+
+        <div class="section-sep">Financial</div>
+        <div class="form-group"><label>Price Per Sq Ft ($/yr)</label><input type="number" id="gen-psf" step="0.01"></div>
+        <div class="form-group"><label>Base Rent Year 1 ($/mo)</label><input type="number" id="gen-rent" step="0.01"></div>
+        <div class="form-group"><label>NNN / CAM ($/mo)</label><input type="number" id="gen-nnn" step="0.01"></div>
+        <div class="form-group"><label>Security Deposit ($)</label><input type="number" id="gen-deposit"></div>
+        <div class="form-group"><label>Annual Escalation (%)</label><input type="number" id="gen-esc" value="3.14" step="0.01"></div>
+        <div class="form-group"><label># Renewal Options</label><input type="number" id="gen-opts" value="2"></div>
+        <div class="form-group"><label>Option Length (years)</label><input type="number" id="gen-optlen" value="5"></div>
+
+        <div class="section-sep">Landlord</div>
+        <div class="form-group"><label>Landlord Legal Name</label><input type="text" id="gen-ll-legal" placeholder="CommercialGRP Holdings LLC"></div>
+        <div class="form-group"><label>Landlord Name</label><input type="text" id="gen-ll-name"></div>
+        <div class="form-group"><label>Landlord Email</label><input type="email" id="gen-ll-email"></div>
+        <div class="form-group" style="grid-column:span 2"><label>Landlord Address</label><input type="text" id="gen-ll-addr"></div>
+        <div class="form-group"><label>Landlord City/State</label><input type="text" id="gen-ll-loc"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="clearGenForm()">Clear</button>
+        <button class="btn btn-primary" onclick="generateLease()">⚡ Generate Lease</button>
+      </div>
+    </div>
+
+    <div class="card" id="preview-card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div class="card-title" style="margin-bottom:0">📄 Lease Preview</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="copyText()">📋 Copy</button>
+          <button class="btn btn-primary btn-sm" onclick="downloadLease()">⬇ Download .txt</button>
+        </div>
+      </div>
+      <textarea id="lease-out" style="width:100%;min-height:420px;font-family:monospace;font-size:12px;line-height:1.7;background:#f8fafc" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- ALL GENERATED -->
+  <div class="tab-pane" id="pane-generated">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">All Generated Leases</div>
+        <span id="gen-count" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tenant</th><th>Unit</th><th>Building</th><th>Size</th><th>Deposit</th><th>Generated</th><th>Actions</th></tr></thead>
+          <tbody id="gen-tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="gen-empty" style="display:none"><div class="icon">📁</div><div>No leases generated yet.</div></div>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+var state={masterTemplate:'COMMERCIAL LEASE AGREEMENT\n\nThis Lease Agreement is entered into as of {{LeaseDate}} between:\n\nLANDLORD: {{LandlordLegalName}}\nAddress: {{LandlordAddress}}, {{LandlordLocation}}\nEmail: {{LandlordEmail}}\n\nTENANT: {{TenantName}} (d/b/a {{TenantTradeName}})\nAddress: {{TenantAddress}}\nEmail: {{TenantEmail}} | Phone: {{TenantPhone}}\n\nPREMISES: {{PremisesAddress}}, Unit #{{UnitNumber}}, {UnitSize} sq ft\nBUILDING: {BuildingName}\n\nTERM: {{LeaseTerm}} months\nCommencement: {{CommencementDate}}\nExpiration: {{LeaseExpirationDate}}\n\nFINANCIALS:\n  Base Rent (Year 1): ${{BaseRentY1}}/month\n  NNN / CAM: ${{NNNCam}}/month\n  Security Deposit: ${SecurityDeposit}\n  Annual Escalation: {{Escalation}}%\n  Price Per Sq Ft: ${{PricePSF}}/yr\n\nPERMITTED USE: {{BusinessType}}\nRENEWAL OPTIONS: {{NumberofOptions}} x {{LengthofOptions}} year(s)\nSTATE: {{EnterState}}\n\nGUARANTOR: {{GuarantorName}}\nGuarantor Address: {{GuarantorAddress}}\n\n---\n\nSIGNATURES\n\nLandlord: ____________________________   Date: ____________\n  {{LandlordLegalName}}\n\nTenant:   ____________________________   Date: ____________\n  {{TenantName}}\n\nGuarantor: ____________________________   Date: ____________\n  {{GuarantorName}}\n',unitTemplates:[],generatedLeases:[]};
+var curTab='master';
+
+function toast(msg,dur){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},dur||2500);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function v(id){return(document.getElementById(id)||{}).value||'';}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+    document.querySelectorAll('.tab-pane').forEach(function(p){p.classList.remove('active');});
+    tab.classList.add('active');
+    curTab=tab.dataset.tab;
+    document.getElementById('pane-'+curTab).classList.add('active');
+    if(curTab==='units')renderUnits();
+    if(curTab==='generate')populateSel();
+    if(curTab==='generated')renderGenerated();
+    if(curTab==='master')document.getElementById('master-template-text').value=state.masterTemplate;
+  });
+});
+
+// Master template
+function saveMasterTemplate(){state.masterTemplate=document.getElementById('master-template-text').value;persist();toast('✓ Saved');}
+function insertPH(el){var ta=document.getElementById('master-template-text');var ph=el.textContent;var s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+ph+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+ph.length;ta.focus();toast('Inserted '+ph,1200);}
+
+// Unit templates
+function renderUnits(){
+  var c=document.getElementById('unit-cards'),emp=document.getElementById('unit-empty');
+  if(!state.unitTemplates.length){c.innerHTML='';emp.style.display='block';return;}
+  emp.style.display='none';
+  c.innerHTML=state.unitTemplates.map(function(u,i){
+    return '<div class="unit-card">'+
+      '<div class="unit-card-header">'+
+        '<div><div class="unit-card-title">'+esc(u.name)+'</div>'+
+        '<div class="unit-card-sub">'+esc(u.building||'')+'</div></div>'+
+        '<div style="display:flex;gap:4px">'+
+          '<button class="btn btn-ghost btn-sm" onclick="editUnit('+i+')">✏️</button>'+
+          '<button class="btn btn-danger btn-sm" onclick="delUnit('+i+')">🗑</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="unit-detail"><span>Size</span><span>'+(u.sqft?Number(u.sqft).toLocaleString()+' sf':'—')+'</span></div>'+
+      '<div class="unit-detail"><span>Rent/mo</span><span>'+(u.rent?'$'+Number(u.rent).toLocaleString():'—')+'</span></div>'+
+      '<div class="unit-detail"><span>NNN/mo</span><span>'+(u.nnn?'$'+Number(u.nnn).toLocaleString():'—')+'</span></div>'+
+      '<div class="unit-detail"><span>PSF/yr</span><span>'+(u.psf?'$'+u.psf:'—')+'</span></div>'+
+      '<div class="unit-detail"><span>Deposit</span><span>'+(u.deposit?'$'+Number(u.deposit).toLocaleString():'—')+'</span></div>'+
+    '</div>';
+  }).join('');
+}
+
+function openAddUnit(){document.getElementById('unit-edit-idx').value='';document.getElementById('unit-form-title').textContent='Add Unit Template';['u-name','u-building','u-address','u-sqft','u-psf','u-rent','u-nnn','u-deposit'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('u-esc').value='3.14';document.getElementById('u-term').value='60';document.getElementById('u-opts').value='2';document.getElementById('u-optlen').value='5';document.getElementById('unit-form-card').style.display='block';document.getElementById('unit-form-card').scrollIntoView({behavior:'smooth'});}
+function editUnit(i){var u=state.unitTemplates[i];document.getElementById('unit-edit-idx').value=i;document.getElementById('unit-form-title').textContent='Edit Unit Template';document.getElementById('u-name').value=u.name||'';document.getElementById('u-building').value=u.building||'';document.getElementById('u-address').value=u.address||'';document.getElementById('u-sqft').value=u.sqft||'';document.getElementById('u-psf').value=u.psf||'';document.getElementById('u-rent').value=u.rent||'';document.getElementById('u-nnn').value=u.nnn||'';document.getElementById('u-deposit').value=u.deposit||'';document.getElementById('u-esc').value=u.esc||'3.14';document.getElementById('u-term').value=u.term||'60';document.getElementById('u-opts').value=u.opts||'2';document.getElementById('u-optlen').value=u.optlen||'5';document.getElementById('unit-form-card').style.display='block';document.getElementById('unit-form-card').scrollIntoView({behavior:'smooth'});}
+function saveUnit(){var name=v('u-name').trim();if(!name){toast('⚠ Enter unit name');return;}var unit={name:name,building:v('u-building'),address:v('u-address'),sqft:parseFloat(v('u-sqft'))||0,psf:parseFloat(v('u-psf'))||0,rent:parseFloat(v('u-rent'))||0,nnn:parseFloat(v('u-nnn'))||0,deposit:parseFloat(v('u-deposit'))||0,esc:parseFloat(v('u-esc'))||3.14,term:parseInt(v('u-term'))||60,opts:parseInt(v('u-opts'))||2,optlen:parseInt(v('u-optlen'))||5};var idx=v('unit-edit-idx');if(idx!==''){state.unitTemplates[parseInt(idx)]=unit;}else{state.unitTemplates.push(unit);}persist();closeUnitForm();renderUnits();toast('✓ Unit saved');}
+function delUnit(i){if(!confirm('Delete "'+state.unitTemplates[i].name+'"?'))return;state.unitTemplates.splice(i,1);persist();renderUnits();toast('Deleted');}
+function closeUnitForm(){document.getElementById('unit-form-card').style.display='none';}
+
+// Generate
+function populateSel(){var sel=document.getElementById('gen-unit');sel.innerHTML='<option value="">-- Select to pre-fill --</option>';state.unitTemplates.forEach(function(u,i){var o=document.createElement('option');o.value=i;o.textContent=u.name+(u.building?' — '+u.building:'');sel.appendChild(o);});}
+function prefillUnit(){var idx=v('gen-unit');if(idx==='')return;var u=state.unitTemplates[parseInt(idx)];document.getElementById('gen-sqft').value=u.sqft||'';document.getElementById('gen-psf').value=u.psf||'';document.getElementById('gen-rent').value=u.rent||'';document.getElementById('gen-nnn').value=u.nnn||'';document.getElementById('gen-deposit').value=u.deposit||'';document.getElementById('gen-esc').value=u.esc||'3.14';document.getElementById('gen-term').value=u.term||'60';document.getElementById('gen-opts').value=u.opts||'2';document.getElementById('gen-optlen').value=u.optlen||'5';document.getElementById('gen-prem-addr').value=u.address||'';document.getElementById('gen-unit-num').value=u.name||'';toast('✓ Pre-filled from '+u.name,1500);}
+
+function generateLease(){
+  var tn=v('gen-tenant-name').trim();
+  if(!tn){toast('⚠ Enter tenant name');return;}
+  var map={'{{LeaseDate}}':v('gen-date'),'{{CommencementDate}}':v('gen-start'),'{{LeaseExpirationDate}}':v('gen-end'),'{{LeaseTerm}}':v('gen-term'),'{{EnterState}}':v('gen-state'),'{{TenantName}}':v('gen-tenant-name'),'{{TenantTradeName}}':v('gen-trade'),'{{TenantEmail}}':v('gen-tenant-email'),'{{TenantPhone}}':v('gen-tenant-phone'),'{{TenantAddress}}':v('gen-tenant-addr'),'{{BusinessType}}':v('gen-biztype'),'{{GuarantorName}}':v('gen-gname'),'{{GuarantorAddress}}':v('gen-gaddr'),'{{PremisesAddress}}':v('gen-prem-addr'),'{{UnitNumber}}':v('gen-unit-num'),'{UnitNumber}':v('gen-unit-num'),'{UnitSize}':v('gen-sqft'),'{{UnitSize}}':v('gen-sqft'),'{SecurityDeposit}':v('gen-deposit'),'{{PricePSF}}':v('gen-psf'),'{{BaseRentY1}}':v('gen-rent'),'{{NNNCam}}':v('gen-nnn'),'{{Escalation}}':v('gen-esc'),'{{NumberofOptions}}':v('gen-opts'),'{{LengthofOptions}}':v('gen-optlen'),'{{LandlordLegalName}}':v('gen-ll-legal'),'{{LandlordName}}':v('gen-ll-name'),'{{LandlordEmail}}':v('gen-ll-email'),'{{LandlordAddress}}':v('gen-ll-addr'),'{{LandlordLocation}}':v('gen-ll-loc'),'{BuildingName}':v('gen-prem-addr').split(',')[0]||'','{BuildingAddress}':v('gen-prem-addr')};
+  var text=state.masterTemplate;
+  Object.keys(map).forEach(function(ph){text=text.split(ph).join(map[ph]||ph);});
+  document.getElementById('lease-out').value=text;
+  document.getElementById('preview-card').style.display='block';
+  document.getElementById('preview-card').scrollIntoView({behavior:'smooth'});
+  var lease={id:Date.now(),tenantName:tn,tradeName:v('gen-trade'),unitNumber:v('gen-unit-num'),building:v('gen-prem-addr').split(',')[0]||'',sqft:v('gen-sqft'),deposit:v('gen-deposit'),dateGenerated:new Date().toISOString().split('T')[0],text:text};
+  state.generatedLeases.unshift(lease);
+  persist();
+  toast('✓ Lease generated for '+tn);
+}
+
+function copyText(){navigator.clipboard.writeText(document.getElementById('lease-out').value).then(function(){toast('✓ Copied');}).catch(function(){toast('Select text manually');});}
+function downloadLease(){var text=document.getElementById('lease-out').value;var name=(v('gen-tenant-name').trim()||'lease').replace(/\s+/g,'_');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name+'_lease_'+new Date().toISOString().split('T')[0]+'.txt';a.click();toast('✓ Downloaded');}
+function clearGenForm(){document.querySelectorAll('#pane-generate input,#pane-generate select').forEach(function(el){el.value=el.id.includes('esc')?'3.14':el.id.includes('term')?'60':el.id.includes('opts')&&!el.id.includes('optlen')?'2':el.id.includes('optlen')?'5':'';});document.getElementById('preview-card').style.display='none';}
+
+function renderGenerated(){
+  var tb=document.getElementById('gen-tbody'),emp=document.getElementById('gen-empty'),cnt=document.getElementById('gen-count');
+  cnt.textContent=state.generatedLeases.length+' lease(s)';
+  if(!state.generatedLeases.length){tb.innerHTML='';emp.style.display='block';return;}
+  emp.style.display='none';
+  tb.innerHTML=state.generatedLeases.map(function(l){
+    return '<tr><td><strong>'+esc(l.tenantName)+'</strong>'+(l.tradeName?'<br><span style="font-size:11px;color:var(--muted)">'+esc(l.tradeName)+'</span>':'')+
+      '</td><td>'+esc(l.unitNumber||'—')+'</td><td>'+esc(l.building||'—')+'</td>'+
+      '<td>'+(l.sqft?Number(l.sqft).toLocaleString()+' sf':'—')+'</td>'+
+      '<td>'+(l.deposit?'$'+Number(l.deposit).toLocaleString():'—')+'</td>'+
+      '<td>'+esc(l.dateGenerated)+'</td>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="btn btn-ghost btn-sm" onclick="viewLease(\''+l.id+'\')">👁</button> '+
+        '<button class="btn btn-ghost btn-sm" onclick="dlLease(\''+l.id+'\')">⬇</button> '+
+        '<button class="btn btn-danger btn-sm" onclick="delLease(\''+l.id+'\')">🗑</button>'+
+      '</td></tr>';
+  }).join('');
+}
+
+function viewLease(id){var l=state.generatedLeases.find(function(x){return String(x.id)===String(id);});if(!l)return;var w=window.open('','_blank');w.document.write('<pre style="font-family:monospace;white-space:pre-wrap;padding:24px;font-size:13px">'+esc(l.text)+'</pre>');w.document.close();}
+function dlLease(id){var l=state.generatedLeases.find(function(x){return String(x.id)===String(id);});if(!l)return;var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([l.text],{type:'text/plain'}));a.download=l.tenantName.replace(/\s+/g,'_')+'_lease.txt';a.click();}
+function delLease(id){var l=state.generatedLeases.find(function(x){return String(x.id)===String(id);});if(!l||!confirm('Delete lease for '+l.tenantName+'?'))return;state.generatedLeases=state.generatedLeases.filter(function(x){return String(x.id)!==String(id);});persist();renderGenerated();toast('Deleted');}
+
+// Persistence
+function persist(){
+  try{localStorage.setItem('apex_leases',JSON.stringify(state));}catch(e){}
+  try{window.parent.postMessage({type:'APEX_PM_SAVE',payload:{generatedLeases:state.generatedLeases,masterTemplate:state.masterTemplate,unitTemplates:state.unitTemplates}},'*');}catch(e){}
+  document.getElementById('sync-badge').textContent='Saved '+new Date().toLocaleTimeString();
+}
+function loadState(){
+  try{var r=localStorage.getItem('apex_leases');if(r){var p=JSON.parse(r);if(p.masterTemplate)state.masterTemplate=p.masterTemplate;if(p.unitTemplates)state.unitTemplates=p.unitTemplates;if(p.generatedLeases)state.generatedLeases=p.generatedLeases;}}catch(e){}
+}
+
+window.addEventListener('message',function(e){
+  if(!e.data||!e.data.type)return;
+  if(e.data.type==='APEX_PM_LOAD_DATA'&&e.data.payload){
+    var d=e.data.payload;
+    if(d.masterTemplate)state.masterTemplate=d.masterTemplate;
+    if(d.unitTemplates&&d.unitTemplates.length)state.unitTemplates=d.unitTemplates;
+    if(d.generatedLeases&&d.generatedLeases.length)state.generatedLeases=d.generatedLeases;
+    if(curTab==='master')document.getElementById('master-template-text').value=state.masterTemplate;
+    if(curTab==='units')renderUnits();
+    if(curTab==='generated')renderGenerated();
+    persist();
+    document.getElementById('sync-badge').textContent='Synced from DB ✓';
+  }
+});
+
+loadState();
+document.getElementById('master-template-text').value=state.masterTemplate;
+</script>
+</body>
+</html>
